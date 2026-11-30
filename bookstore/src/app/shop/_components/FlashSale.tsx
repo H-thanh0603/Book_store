@@ -110,9 +110,9 @@ export default function FlashSale({
               {/* Card Details */}
               <div className="mt-3 flex-1 flex flex-col justify-between space-y-2.5">
                 <div>
-                  <h4 className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 min-h-10 group-hover:text-[#8c2d19] transition-colors">
+                  <h3 className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 min-h-10 group-hover:text-[#8c2d19] transition-colors">
                     {product.name}
-                  </h4>
+                  </h3>
                   <div className="mt-1 flex items-baseline gap-2">
                     <b className="text-base font-black text-[#8c2d19]">
                       {variant ? money(variant.price) : "Liên hệ"}

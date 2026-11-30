@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { money, readingAtmospheres, comboBundles } from "./data";
+import { WISHLIST_KEY } from "./storage-keys";
 import type {
   Catalog,
   Fulfillment,
@@ -125,7 +126,7 @@ export function useStorefront() {
   useEffect(() => {
     let storedWishlist: string[] = [];
     try {
-      storedWishlist = JSON.parse(localStorage.getItem("melio.storefront.wishlist.v1") ?? "[]");
+      storedWishlist = JSON.parse(localStorage.getItem(WISHLIST_KEY) ?? "[]");
     } catch {}
     const t = setTimeout(() => {
       setWishlist(storedWishlist);
@@ -136,7 +137,7 @@ export function useStorefront() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("melio.storefront.wishlist.v1", JSON.stringify(wishlist));
+    localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist));
   }, [wishlist]);
 
   // Rotate hero slides every 7s — paused on interaction (WCAG 2.2.2) and

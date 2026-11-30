@@ -20,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 
+import { CART_KEY, WISHLIST_KEY } from "../shop/_components/storage-keys";
+
 type Variant = { id: string; name: string; sku: string; price: number; available: number };
 type Product = {
   id: string;
@@ -48,8 +50,6 @@ type CartLine = {
   available: number;
 };
 
-const CART_KEY = "melio.storefront.cart.v1";
-const WISHLIST_KEY = "melio.storefront.wishlist.v1";
 
 const toyCategories = [
   { id: "all", name: "Tất Cả Đồ Chơi", icon: ToyBrick, color: "bg-amber-100 text-amber-900 border-amber-300" },

@@ -13,7 +13,7 @@
 // viewing a > 2^53 đồng report (~$2.4M) is not on the roadmap.
 
 import { prisma } from "./db";
-import { cacheGet, cacheSet, cacheFlush } from "./redis";
+import { cacheGet, cacheSet } from "./redis";
 import { Prisma } from "../generated/prisma/client";
 
 // "COMPLETED" is a PosTransaction status, not an OrderStatus — Order revenue
@@ -192,10 +192,6 @@ export const reportTypes = {
 } as const;
 
 export type ReportType = keyof typeof reportTypes;
-
-export async function invalidateOrgReports(orgId: string) {
-  await cacheFlush(`reports:${orgId}:*`);
-}
 
 // N5a: P&L per store — revenue, discount, shipping fees, COGS estimate and
 // gross profit. COGS uses each variant's LATEST purchase-order unitCost

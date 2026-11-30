@@ -224,7 +224,7 @@ export function ShopFooter({ activeStoreName }: { activeStoreName: string }) {
         </div>
 
         <div>
-          <h4 className="font-bold text-sm text-slate-900 mb-3">Dịch Vụ Độc Quyền</h4>
+          <h2 className="font-bold text-sm text-slate-900 mb-3">Dịch Vụ Độc Quyền</h2>
           <ul className="space-y-2 text-xs text-slate-500">
             <li>
               <Link href="/shop" className="hover:text-[#8c2d19] hover:underline">Tra cứu vị trí kệ sách tại chi nhánh</Link>
@@ -242,7 +242,7 @@ export function ShopFooter({ activeStoreName }: { activeStoreName: string }) {
         </div>
 
         <div>
-          <h4 className="font-bold text-sm text-slate-900 mb-3">Hỗ Trợ Bạn Đọc</h4>
+          <h2 className="font-bold text-sm text-slate-900 mb-3">Hỗ Trợ Bạn Đọc</h2>
           <ul className="space-y-2 text-xs text-slate-500">
             <li>
               <Link href="/shop/orders" className="hover:text-[#8c2d19] hover:underline">Hướng dẫn mua hàng &amp; Thanh toán COD</Link>
@@ -261,7 +261,7 @@ export function ShopFooter({ activeStoreName }: { activeStoreName: string }) {
         </div>
 
         <div>
-          <h4 className="font-bold text-sm text-slate-900 mb-3">Tổng Đài Thủ Thư</h4>
+          <h2 className="font-bold text-sm text-slate-900 mb-3">Tổng Đài Thủ Thư</h2>
           <div className="p-4 rounded-2xl bg-gradient-to-br from-[#faf4ea] to-[#f3e5d0] border border-[#e8dac5] space-y-2 text-xs">
             <div className="flex items-center gap-2 text-[#8c2d19] font-black text-sm">
               <Phone className="w-4 h-4" /> 1900 6868 (8:00 - 21:30)

@@ -14,6 +14,8 @@ import {
   X,
 } from "lucide-react";
 
+import { CART_KEY } from "../shop/_components/storage-keys";
+
 type Variant = { id: string; name: string; sku: string; price: number; available: number };
 type Product = {
   id: string;
@@ -26,7 +28,6 @@ type Product = {
 type Catalog = { products: Product[]; categories: { id: string; name: string }[]; stores: { id: string; name: string; code: string }[]; storeId: string };
 type CartLine = { variantId: string; productId: string; name: string; category: string; price: number; quantity: number; available: number };
 
-const CART_KEY = "melio.storefront.cart.v1";
 
 const schoolGrades = [
   { id: "all", title: "Toàn Bộ Đồ Dùng", desc: "Tất cả sách, vở, bút viết & cặp học sinh" },

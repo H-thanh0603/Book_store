@@ -15,9 +15,6 @@ import type {
   Voucher,
 } from "./types";
 
-export const CART_KEY = "melio.storefront.cart.v1";
-export const WISHLIST_KEY = "melio.storefront.wishlist.v1";
-
 export const featuredCampaigns: FeaturedCampaign[] = [
   {
     tag: "ĐẠI TIỆC MÙA THU 2026",

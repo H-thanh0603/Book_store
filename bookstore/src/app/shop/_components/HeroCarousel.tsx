@@ -107,9 +107,9 @@ export default function HeroCarousel({
                 </div>
                 <div className="my-auto py-4 space-y-2">
                   <span className="text-xs uppercase font-bold text-amber-200 tracking-wider">Tuyển tập 2026</span>
-                  <h3 className="font-serif font-black text-2xl text-white drop-shadow leading-tight">
+                  <div className="font-serif font-black text-2xl text-white drop-shadow leading-tight">
                     {activeHero.highlight}
-                  </h3>
+                  </div>
                   <p className="text-[11px] text-white/80 line-clamp-2 italic">
                     Ấn bản biên tập cao cấp kèm bookmark kim loại mạ vàng dập nổi.
                   </p>
@@ -147,6 +147,7 @@ export default function HeroCarousel({
                 <button
                   key={idx}
                   onClick={() => onSlide(idx)}
+                  aria-label={`Xem chiến dịch: ${camp.tag}`}
                   aria-pressed={currentSlide === idx}
                   className={`px-3 py-1.5 touch-44 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                     currentSlide === idx
@@ -204,9 +205,9 @@ export default function HeroCarousel({
               <Zap className="w-5 h-5 text-[#ffd56a] fill-[#ffd56a]" />
             </div>
           </div>
-          <h3 className="font-bold text-base text-white group-hover:text-[#ffd56a] transition-colors">
+          <h2 className="font-bold text-base text-white group-hover:text-[#ffd56a] transition-colors">
             Săn Giờ Vàng Flash Deal
-          </h3>
+          </h2>
           <p className="text-xs text-white/80 mt-1 line-clamp-1">
             Đồng loạt giảm giá sốc hàng nghìn đầu sách &amp; VPP hôm nay
           </p>
@@ -229,9 +230,9 @@ export default function HeroCarousel({
               <Trophy className="w-5 h-5 text-white" />
             </div>
           </div>
-          <h3 className="font-bold text-base text-white group-hover:text-[#ffd56a] transition-colors">
+          <h2 className="font-bold text-base text-white group-hover:text-[#ffd56a] transition-colors">
             Bảng Xếp Hạng Bestsellers
-          </h3>
+          </h2>
           <p className="text-xs text-white/90 mt-1 line-clamp-1">
             Những tác phẩm bán chạy nhất được độc giả bình chọn
           </p>
@@ -254,9 +255,9 @@ export default function HeroCarousel({
               <ToyBrick className="w-5 h-5 text-[#ffd56a]" />
             </div>
           </div>
-          <h3 className="font-bold text-base text-white group-hover:text-[#ffd56a] transition-colors">
+          <h2 className="font-bold text-base text-white group-hover:text-[#ffd56a] transition-colors">
             Vương Quốc Đồ Chơi LEGO
-          </h3>
+          </h2>
           <p className="text-xs text-white/80 mt-1 line-clamp-1">
             Đồ chơi trí tuệ, mô hình lắp ráp &amp; gấu bông chính hãng
           </p>
@@ -279,9 +280,9 @@ export default function HeroCarousel({
               <GraduationCap className="w-5 h-5 text-[#ffd56a]" />
             </div>
           </div>
-          <h3 className="font-bold text-base text-white group-hover:text-[#dcfce7] transition-colors">
+          <h2 className="font-bold text-base text-white group-hover:text-[#dcfce7] transition-colors">
             Hành Trang Khai Trường
-          </h3>
+          </h2>
           <p className="text-xs text-white/80 mt-1 line-clamp-1">
             Vở viết, bút Thiên Long, giấy Double A &amp; balo chống gù
           </p>
@@ -299,7 +300,7 @@ export default function HeroCarousel({
             <Truck className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-slate-900">Giao Hỏa Tốc 2H</h4>
+            <p className="text-xs font-bold text-slate-900">Giao Hỏa Tốc 2H</p>
             <p className="text-[11px] text-slate-500">Miễn phí cho đơn từ 250K</p>
           </div>
         </div>
@@ -309,7 +310,7 @@ export default function HeroCarousel({
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-slate-900">100% Sách Thật</h4>
+            <p className="text-xs font-bold text-slate-900">100% Sách Thật</p>
             <p className="text-[11px] text-slate-500">Bản quyền từ NXB uy tín</p>
           </div>
         </div>
@@ -319,7 +320,7 @@ export default function HeroCarousel({
             <RotateCcw className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-slate-900">Đổi Trả Dễ Dàng</h4>
+            <p className="text-xs font-bold text-slate-900">Đổi Trả Dễ Dàng</p>
             <p className="text-[11px] text-slate-500">Miễn phí trong vòng 7 ngày</p>
           </div>
         </div>
@@ -329,7 +330,7 @@ export default function HeroCarousel({
             <Gift className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-slate-900">Bọc Quà &amp; Thiệp</h4>
+            <p className="text-xs font-bold text-slate-900">Bọc Quà &amp; Thiệp</p>
             <p className="text-[11px] text-slate-500">Gói thủ công kèm thiệp vintage</p>
           </div>
         </div>

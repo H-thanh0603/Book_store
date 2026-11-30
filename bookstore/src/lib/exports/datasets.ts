@@ -8,6 +8,9 @@ import { Prisma } from '@/generated/prisma/client'
 import type { ExportColumn } from './generic'
 export type { ExportColumn } from './generic'
 
+const EXPORT_PAGE_SIZE = 500
+type ExportRow = Record<string, unknown>
+
 // PAY-004: one shared truncated-error factory — HTTP 413 with the overflow
 // count so the UI can tell the accountant to narrow the export (date range,
 // store) instead of silently shipping a partial file.
@@ -72,58 +75,99 @@ const revenueColumns: ExportColumn<any>[] = [
 // route previously accepted ANY authenticated account, so a cashier-tier
 // user could walk out with the full cross-org customer PII base).
 export const EXPORT_TYPES = {
-  products: { permission: 'product.view', columns: () => productColumns, fetch: fetchProducts },
-  orders: { permission: 'reports.store.view', columns: () => orderColumns, fetch: fetchOrders },
-  inventory: { permission: 'inventory.view', columns: () => inventoryColumns, fetch: fetchInventory },
-  customers: { permission: 'customer.view', columns: () => customerColumns, fetch: fetchCustomers },
-  revenue: { permission: 'reports.financial.view', columns: () => revenueColumns, fetch: fetchRevenue },
+  products: { permission: 'product.view', columns: () => productColumns, fetch: fetchProducts, iterate: iterateProducts },
+  orders: { permission: 'reports.store.view', columns: () => orderColumns, fetch: fetchOrders, iterate: iterateOrders },
+  inventory: { permission: 'inventory.view', columns: () => inventoryColumns, fetch: fetchInventory, iterate: iterateInventory },
+  customers: { permission: 'customer.view', columns: () => customerColumns, fetch: fetchCustomers, iterate: iterateCustomers },
+  revenue: { permission: 'reports.financial.view', columns: () => revenueColumns, fetch: fetchRevenue, iterate: iterateRevenue },
 } as const
 
-async function fetchProducts(storeScope: string[] | null, orgId?: string | null) {
-  const products = await prisma.product.findMany({
-    where: {
-      status: 'active',
-      ...(orgId ? { orgId } : {}),
-      ...(storeScope ? { variants: { some: { balances: { some: { location: { storeId: { in: storeScope } } } } } } } : {}),
-    },
-    include: {
-      category: { select: { name: true } },
-      brand: { select: { name: true } },
-      author: { select: { name: true } },
-      variants: {
-        include: {
-          prices: { where: { priceList: { kind: 'retail' } }, take: 1 },
-          balances: { select: { onHand: true, reserved: true } },
+function productExportInclude(storeScope: string[] | null) {
+  return {
+    category: { select: { name: true } },
+    brand: { select: { name: true } },
+    author: { select: { name: true } },
+    variants: {
+      include: {
+        prices: { where: { priceList: { kind: 'retail' } }, take: 1 },
+        balances: {
+          ...(storeScope ? { where: { location: { storeId: { in: storeScope } } } } : {}),
+          select: { onHand: true, reserved: true },
         },
       },
     },
-    orderBy: { name: 'asc' },
-  })
+  }
+}
+
+function productWhere(storeScope: string[] | null, orgId?: string | null): Prisma.ProductWhereInput {
+  return {
+    status: 'active',
+    ...(orgId ? { orgId } : {}),
+    ...(storeScope ? { variants: { some: { active: true, balances: { some: { location: { storeId: { in: storeScope } } } } } } } : {}),
+  }
+}
+
+function flattenProductRows(products: any[]): ExportRow[] {
   return products.flatMap((p) =>
-    p.variants.filter((v) => v.active).map((v) => ({
+    p.variants.filter((v: any) => v.active).map((v: any) => ({
       sku: v.sku,
       name: p.name,
       category: p.category,
       brand: p.brand,
       author: p.author,
       retailPrice: v.prices[0]?.amount ?? 0n,
-      onHand: v.balances.reduce((s, b) => s + b.onHand, 0),
+      onHand: v.balances.reduce((sum: number, b: any) => sum + b.onHand, 0),
       status: 'active',
     }))
   )
 }
 
-async function fetchOrders(storeScope: string[] | null, orgId?: string | null) {
+async function fetchProducts(storeScope: string[] | null, orgId?: string | null) {
+  // Product rows fan out to one export row per active variant. Count that
+  // output shape before buffering so the sync request path keeps its 10k-row
+  // contract even for multi-variant catalogs.
+  const where = productWhere(storeScope, orgId)
+  const rowCount = await prisma.productVariant.count({
+    where: { active: true, product: where },
+  })
+  if (rowCount > 10000) throw exportTruncated(rowCount - 10000)
+  const products = await prisma.product.findMany({
+    where,
+    include: productExportInclude(storeScope),
+    orderBy: { name: 'asc' },
+  })
+  return flattenProductRows(products)
+}
+
+async function* iterateProducts(storeScope: string[] | null, orgId?: string | null): AsyncGenerator<ExportRow, void, unknown> {
+  let cursor: string | undefined
+  for (;;) {
+    const products = await prisma.product.findMany({
+      where: productWhere(storeScope, orgId),
+      include: productExportInclude(storeScope),
+      orderBy: { id: 'asc' },
+      take: EXPORT_PAGE_SIZE,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    })
+    if (products.length === 0) return
+    for (const row of flattenProductRows(products)) yield row
+    if (products.length < EXPORT_PAGE_SIZE) return
+    cursor = products[products.length - 1].id
+  }
+}
+
+function orderWhere(storeScope: string[] | null, orgId?: string | null): Prisma.OrderWhereInput {
   // P0-1: Order has no orgId column — scope via store.orgId OR customer.orgId.
   // Previously the second arg (auth.orgId) was silently dropped and an
   // org-wide caller (storeScope=null) exported every tenant's orders + PII.
-  const orgFilter = orgId
-    ? { OR: [{ store: { orgId } }, { customer: { orgId } }] }
-    : {}
-  const where = {
+  return {
     ...(storeScope ? { storeId: { in: storeScope } } : {}),
-    ...orgFilter,
+    ...(orgId ? { OR: [{ store: { orgId } }, { customer: { orgId } }] } : {}),
   }
+}
+
+async function fetchOrders(storeScope: string[] | null, orgId?: string | null) {
+  const where = orderWhere(storeScope, orgId)
   const orders = await prisma.order.findMany({
     where,
     include: { customer: { select: { name: true, phone: true } } },
@@ -140,12 +184,29 @@ async function fetchOrders(storeScope: string[] | null, orgId?: string | null) {
   return orders
 }
 
-async function fetchInventory(storeScope: string[] | null, orgId?: string | null) {
+async function* iterateOrders(storeScope: string[] | null, orgId?: string | null): AsyncGenerator<ExportRow, void, unknown> {
+  let cursor: string | undefined
+  for (;;) {
+    const orders = await prisma.order.findMany({
+      where: orderWhere(storeScope, orgId),
+      include: { customer: { select: { name: true, phone: true } } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: EXPORT_PAGE_SIZE,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    })
+    if (orders.length === 0) return
+    for (const order of orders) yield order as unknown as ExportRow
+    if (orders.length < EXPORT_PAGE_SIZE) return
+    cursor = orders[orders.length - 1].id
+  }
+}
+
+function inventoryWhere(storeScope: string[] | null, orgId?: string | null): Prisma.InventoryBalanceWhereInput {
   // P0-1: a balance row joins a variant (org-scoped) with a location whose
   // store may belong to another org (created via unscoped transfers before
   // the fix). Filter BOTH sides; locations without a store fall back to the
   // variant's org.
-  const where = {
+  return {
     location: {
       active: true,
       ...(storeScope ? { storeId: { in: storeScope } } : {}),
@@ -153,6 +214,10 @@ async function fetchInventory(storeScope: string[] | null, orgId?: string | null
     },
     variant: { active: true, ...(orgId ? { orgId } : {}) },
   }
+}
+
+async function fetchInventory(storeScope: string[] | null, orgId?: string | null) {
+  const where = inventoryWhere(storeScope, orgId)
   const balances = await prisma.inventoryBalance.findMany({
     where,
     include: {
@@ -174,6 +239,26 @@ async function fetchInventory(storeScope: string[] | null, orgId?: string | null
   })
   if (remaining > 0) throw exportTruncated(remaining)
   return balances
+}
+
+async function* iterateInventory(storeScope: string[] | null, orgId?: string | null): AsyncGenerator<ExportRow, void, unknown> {
+  let cursor: string | undefined
+  for (;;) {
+    const balances = await prisma.inventoryBalance.findMany({
+      where: inventoryWhere(storeScope, orgId),
+      include: {
+        variant: { include: { product: { select: { name: true } } } },
+        location: { select: { name: true } },
+      },
+      orderBy: { id: 'asc' },
+      take: EXPORT_PAGE_SIZE,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    })
+    if (balances.length === 0) return
+    for (const balance of balances) yield balance as unknown as ExportRow
+    if (balances.length < EXPORT_PAGE_SIZE) return
+    cursor = balances[balances.length - 1].id
+  }
 }
 
 async function fetchCustomers(_storeScope?: string[] | null, orgId?: string | null) {
@@ -215,6 +300,40 @@ async function fetchCustomers(_storeScope?: string[] | null, orgId?: string | nu
   })
 }
 
+async function* iterateCustomers(_storeScope: string[] | null, orgId?: string | null): AsyncGenerator<ExportRow, void, unknown> {
+  let cursor: string | undefined
+  for (;;) {
+    const customers = await prisma.customer.findMany({
+      where: orgId ? { orgId } : {},
+      select: {
+        id: true, code: true, name: true, phone: true, email: true,
+        loyalty: { select: { points: true } },
+      },
+      orderBy: [{ code: 'asc' }, { id: 'asc' }],
+      take: EXPORT_PAGE_SIZE,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    })
+    if (customers.length === 0) return
+    const agg = await prisma.order.groupBy({
+      by: ['customerId'],
+      where: { customerId: { in: customers.map((c) => c.id) } },
+      _count: { _all: true },
+      _sum: { total: true },
+    })
+    const byCustomer = new Map(agg.map((a) => [a.customerId, a]))
+    for (const customer of customers) {
+      const a = byCustomer.get(customer.id)
+      yield {
+        ...customer,
+        _count: { orders: a?._count._all ?? 0 },
+        _sum: { orders: { total: a?._sum.total ?? 0n } },
+      } as unknown as ExportRow
+    }
+    if (customers.length < EXPORT_PAGE_SIZE) return
+    cursor = customers[customers.length - 1].id
+  }
+}
+
 async function fetchRevenue(storeScope: string[] | null, orgId?: string | null) {
   const since = new Date(Date.now() - 30 * 86_400_000)
   // P0-1: scope revenue to the caller's org via the order's store or customer.
@@ -236,6 +355,10 @@ async function fetchRevenue(storeScope: string[] | null, orgId?: string | null) 
     ...r,
     avgOrderValue: r.orders > 0 ? Math.round(r.revenue / r.orders) : 0,
   }))
+}
+
+async function* iterateRevenue(storeScope: string[] | null, orgId?: string | null): AsyncGenerator<ExportRow, void, unknown> {
+  for (const row of await fetchRevenue(storeScope, orgId)) yield row as unknown as ExportRow
 }
 
 

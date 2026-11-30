@@ -15,6 +15,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { csrfHeaders } from "@/lib/csrf-client";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { SupportPanel } from "./SupportPanel";
 
 type AuthState =
   | { anonymous: true }
@@ -268,6 +269,7 @@ function AccountInner() {
             ) : <p className="text-xs text-slate-500">Điểm sẽ được cộng sau mỗi đơn hàng đủ điều kiện.</p>}
           </section>
         ) : null}
+        <SupportPanel />
         <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
           <div>
             <h2 className="font-serif font-bold text-base text-slate-900">Quyền riêng tư</h2>

@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { exportData, exportFilename } from './generic'
+import { exportData, exportFilename, writeExportFile } from './generic'
 import type { ExportColumn } from './generic'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
 
 describe('exportData', () => {
   const columns: ExportColumn<{ name: string; age: number }>[] = [
@@ -54,6 +57,47 @@ describe('exportData', () => {
     expect(result.buffer.toString('utf-8')).toContain('"has ""quotes"", commas"')
   })
 })
+
+describe('writeExportFile', () => {
+  const columns: ExportColumn<Record<string, unknown>>[] = [
+    { key: 'name', header: 'Name' },
+    { key: 'qty', header: 'Qty' },
+  ]
+
+  async function* rows(count: number) {
+    for (let i = 0; i < count; i++) yield { name: `row ${i}`, qty: i }
+  }
+
+  it('streams CSV rows to disk and returns the row count', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'export-test-'))
+    try {
+      const filePath = join(dir, 'rows.csv')
+      const count = await writeExportFile({ filePath, format: 'csv', columns, rows: rows(1200) })
+      expect(count).toBe(1200)
+      const text = await readFile(filePath, 'utf8')
+      expect(text).toContain('Name,Qty\r\n')
+      expect(text).toContain('row 1199,1199')
+      expect(text.trim().split('\n')).toHaveLength(1201)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('streams XLSX rows to a valid zip file', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'export-test-'))
+    try {
+      const filePath = join(dir, 'rows.xlsx')
+      const count = await writeExportFile({ filePath, format: 'xlsx', columns, rows: rows(100) })
+      expect(count).toBe(100)
+      const bytes = await readFile(filePath)
+      expect(bytes[0]).toBe(0x50)
+      expect(bytes[1]).toBe(0x4b)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+})
+
 
 describe('exportFilename', () => {
   it('generates filename with date', () => {

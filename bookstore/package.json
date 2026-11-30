@@ -11,7 +11,7 @@
     "start": "next start",
     "postinstall": "prisma generate",
     "lint": "eslint --max-warnings=0",
-    "knip": "knip --max-issues 40",
+    "knip": "knip --max-issues 30",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

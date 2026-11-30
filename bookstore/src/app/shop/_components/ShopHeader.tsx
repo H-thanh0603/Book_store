@@ -204,6 +204,7 @@ export default function ShopHeader({
         {/* Cart Button */}
         <button
           onClick={onCart}
+          aria-label={itemCount > 0 ? `Giỏ hàng, ${itemCount} món` : "Giỏ hàng"}
           className="relative flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#1c1917] hover:bg-[#8c2d19] text-white font-bold text-xs shadow-md transition-all active:scale-95 shrink-0 cursor-pointer"
         >
           <ShoppingBag className="w-4 h-4" />

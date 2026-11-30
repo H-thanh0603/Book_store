@@ -11,6 +11,7 @@ const hoisted = vi.hoisted(() => {
   };
   const prismaMock: any = {
     product: { findMany: vi.fn(async () => state.products) },
+    productVariant: { count: vi.fn(async () => state.products.reduce((sum: number, p: any) => sum + p.variants.filter((v: any) => v.active).length, 0)) },
     order: {
       findMany: vi.fn(async () => state.orders),
       count: vi.fn(async () => 0),
@@ -88,6 +89,22 @@ describe("fetch fns", () => {
     );
   });
 
+  it("products: store-scoped exports sum only balances inside that store scope", async () => {
+    hoisted.state.products = [];
+    await EXPORT_TYPES.products.fetch(["store-1"], "org-1");
+    expect(hoisted.prismaMock.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      include: expect.objectContaining({
+        variants: expect.objectContaining({
+          include: expect.objectContaining({
+            balances: expect.objectContaining({
+              where: { location: { storeId: { in: ["store-1"] } } },
+            }),
+          }),
+        }),
+      }),
+    }));
+  });
+
   it("orders: scopes org-wide callers via store/customer org, not all tenants", async () => {
     hoisted.state.orders = [{
       number: "ORD-1", channel: "pos", status: "PAID", total: 200_000n,
@@ -126,3 +143,50 @@ describe("fetch fns", () => {
     expect(rows).toHaveLength(1);
   });
 });
+
+describe("async export iterators", () => {
+  it("orders: cursor-pages beyond the synchronous request-page size", async () => {
+    const firstPage = Array.from({ length: 500 }, (_, i) => ({
+      id: `o${i}`, number: `ORD-${i}`, createdAt: new Date("2026-09-01T00:00:00Z"),
+      customer: { name: "An", phone: "0901" },
+    }))
+    hoisted.prismaMock.order.findMany
+      .mockImplementationOnce(async () => firstPage)
+      .mockImplementationOnce(async () => [])
+
+    const rows: any[] = []
+    for await (const row of EXPORT_TYPES.orders.iterate(null, "org-1")) rows.push(row)
+
+    expect(rows).toHaveLength(500)
+    expect(hoisted.prismaMock.order.findMany).toHaveBeenCalledTimes(2)
+    expect(hoisted.prismaMock.order.findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      cursor: { id: "o499" },
+      skip: 1,
+      take: 500,
+    }))
+  })
+
+  it("customers: aggregates spending per cursor page", async () => {
+    const firstPage = Array.from({ length: 500 }, (_, i) => ({
+      id: `c${i}`, code: `CUS-${String(i).padStart(6, "0")}`, name: "An", phone: "0901", email: null, loyalty: null,
+    }))
+    hoisted.prismaMock.customer.findMany
+      .mockImplementationOnce(async () => firstPage)
+      .mockImplementationOnce(async () => [])
+
+    const rows: any[] = []
+    for await (const row of EXPORT_TYPES.customers.iterate(null, "org-1")) rows.push(row)
+
+    expect(rows).toHaveLength(500)
+    expect(rows[0]._count.orders).toBe(0)
+    expect(hoisted.prismaMock.order.groupBy).toHaveBeenCalledWith(expect.objectContaining({
+      where: { customerId: { in: firstPage.map((c) => c.id) } },
+    }))
+  })
+
+  it("inventory and products expose cursor iterators for large async exports", async () => {
+    expect(typeof EXPORT_TYPES.inventory.iterate).toBe("function")
+    expect(typeof EXPORT_TYPES.products.iterate).toBe("function")
+    expect(typeof EXPORT_TYPES.revenue.iterate).toBe("function")
+  })
+})

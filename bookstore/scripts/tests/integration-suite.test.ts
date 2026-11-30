@@ -16,7 +16,7 @@ import { test } from "vitest";
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(dir, "../..");
 
-const DB_ONLY = ["test-phase3.ts", "test-promotions.ts", "test-pos-expiry.ts"];
+const DB_ONLY = ["test-phase3.ts", "test-promotions.ts", "test-pos-expiry.ts", "test-export-async.ts"];
 
 for (const script of DB_ONLY) {
   test(script, () => {

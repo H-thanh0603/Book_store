@@ -1,7 +1,7 @@
-import { mkdir, writeFile, unlink } from "node:fs/promises";
+import { mkdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { prisma } from "@/lib/db";
-import { exportData, type ExportFormat } from "./generic";
+import { writeExportFile, type ExportFormat } from "./generic";
 import { EXPORT_TYPES, type ExportTypeName } from "./datasets";
 
 // Async export worker (WS2.1): building a 10k-row xlsx inside the request
@@ -72,8 +72,6 @@ async function buildExportFile(jobId: string): Promise<number> {
     throw new Error(`Unknown export type: ${job.type}`);
   if (job.format !== "csv" && job.format !== "xlsx")
     throw new Error(`Unknown export format: ${job.format}`);
-  const { columns, fetch } = EXPORT_TYPES[job.type as ExportTypeName];
-
   // Re-resolve the store scope at build time from the requester's CURRENT
   // roles — a demotion between enqueue and build must narrow the export,
   // never widen it. requirePermission() can't be used here: the worker has
@@ -82,24 +80,39 @@ async function buildExportFile(jobId: string): Promise<number> {
   const entry = EXPORT_TYPES[job.type as ExportTypeName];
   const { storeScope } = await resolveExportScope(job, entry.permission);
 
-  const data = await fetch(storeScope, job.orgId);
-  if (data.length > MAX_ROWS_ASYNC)
-    throw new Error(`Export too large: ${data.length} rows (limit ${MAX_ROWS_ASYNC})`);
-  const result = await exportData(
-    data as Record<string, unknown>[],
-    columns() as never,
-    job.type,
-    job.format as ExportFormat,
-  );
   await mkdir(EXPORT_DIR, { recursive: true });
-  const filePath = join(/* turbopackIgnore: true */ EXPORT_DIR, `${job.id}.${result.extension}`);
-  await writeFile(filePath, result.buffer);
-  await prisma.exportJob.update({ where: { id: job.id }, data: { filePath } });
-  return data.length;
+  const extension = job.format === "xlsx" ? "xlsx" : "csv";
+  const filePath = join(/* turbopackIgnore: true */ EXPORT_DIR, `${job.id}.${extension}`);
+  try {
+    const rowCount = await writeExportFile({
+      filePath,
+      format: job.format as ExportFormat,
+      columns: entry.columns(),
+      rows: limitRows(entry.iterate(storeScope, job.orgId), MAX_ROWS_ASYNC),
+    });
+    await prisma.exportJob.update({ where: { id: job.id }, data: { filePath } });
+    return rowCount;
+  } catch (error) {
+    await unlink(filePath).catch(() => {});
+    throw error;
+  }
+}
+
+async function* limitRows(rows: AsyncIterable<Record<string, unknown>>, limit: number): AsyncGenerator<Record<string, unknown>, void, unknown> {
+  let count = 0;
+  for await (const row of rows) {
+    if (count >= limit)
+      throw Object.assign(
+        new Error(`Export too large: more than ${limit} rows. Narrow the export or raise the worker limit deliberately.`),
+        { status: 413, code: "EXPORT_TOO_LARGE" },
+      );
+    count++;
+    yield row;
+  }
 }
 
 async function resolveExportScope(
-  job: { requestedBy: string; params: unknown },
+  job: { orgId: string; requestedBy: string; params: unknown },
   permission: string,
 ): Promise<{ storeScope: string[] | null }> {
   const { prisma: db } = await import("@/lib/db");
@@ -109,7 +122,7 @@ async function resolveExportScope(
   const user = await db.user.findUnique({
     where: { id: job.requestedBy },
     include: {
-      org: true,
+      org: { include: { stores: { select: { id: true } } } },
       roles: {
         include: {
           role: { include: { permissions: { include: { permission: true } } } },
@@ -118,11 +131,13 @@ async function resolveExportScope(
     },
   });
   if (!user || user.active === false) throw new Error("Requester account is gone");
+  if (user.orgId !== job.orgId) throw new Error("Requester no longer belongs to the export org");
   const auth = {
     userId: user.id,
     email: user.email,
     orgId: user.orgId,
     orgStatus: user.org?.status ?? null,
+    orgStoreIds: user.org?.stores.map((store) => store.id) ?? [],
     trialEndsAt: user.org?.trialEndsAt ?? null,
     roles: user.roles.map((ur) => ({
       role: ur.role.name,

@@ -65,8 +65,8 @@ export default function CatalogSection({
 }) {
   const money = (v: number) => `${v.toLocaleString("vi-VN")} ₫`;
   // Progressive reveal (L1): the server returns the full sorted set with a
-  // total — reveal 48 at a time so a 500-row catalog doesn't mount 500 cards.
-  const PAGE = 48;
+  // total — reveal 24 at a time so a 500-row catalog doesn't mount 500 cards.
+  const PAGE = 24;
   const [visible, setVisible] = useState(PAGE);
   useEffect(() => { setVisible(PAGE); }, [query, categoryId, products.length]);
   const shown = products.slice(0, visible);

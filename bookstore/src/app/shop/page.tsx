@@ -33,13 +33,6 @@ import { AuthorSpotlightSection, ComboBundlesSection } from "./_components/Autho
 import BookOfMonth from "./_components/BookOfMonth";
 import CatalogSection from "./_components/CatalogSection";
 import { BlogSection, VoucherHub, NewsletterBox, ShopFooter } from "./_components/ShopSections";
-import QuickViewModal from "./_components/QuickViewModal";
-import {
-  WishlistDrawer,
-  CartDrawer,
-  OrderSuccessModal,
-  StoreSwitchModal,
-} from "./_components/ShopOverlays";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 
 // ── Code-split overlays ──────────────────────────────────────────────────────
@@ -57,6 +50,14 @@ const CheckoutModal = dynamic(() => import("./_components/CheckoutModal"), {
 const ShelfFinderModal = dynamic(() => import("@/components/ShelfFinderModal"), { ssr: false });
 const AIConciergeModal = dynamic(() => import("@/components/AIConciergeModal"), { ssr: false });
 const LuckyWheelModal = dynamic(() => import("@/components/LuckyWheelModal"), { ssr: false });
+const QuickViewModal = dynamic(() => import("./_components/QuickViewModal"), {
+  ssr: false,
+  loading: () => <OverlaySkeleton label="Đang mở xem nhanh..." />,
+});
+const WishlistDrawer = dynamic(() => import("./_components/ShopOverlays").then((mod) => mod.WishlistDrawer), { ssr: false });
+const CartDrawer = dynamic(() => import("./_components/ShopOverlays").then((mod) => mod.CartDrawer), { ssr: false });
+const OrderSuccessModal = dynamic(() => import("./_components/ShopOverlays").then((mod) => mod.OrderSuccessModal), { ssr: false });
+const StoreSwitchModal = dynamic(() => import("./_components/ShopOverlays").then((mod) => mod.StoreSwitchModal), { ssr: false });
 
 function OverlaySkeleton({ label }: { label: string }) {
   return (
@@ -286,6 +287,7 @@ export default function ShopPage() {
       )}
 
       {/* 17. WISHLIST DRAWER */}
+      {s.wishlistOpen && (
       <WishlistDrawer
         open={s.wishlistOpen}
         wishlist={s.wishlist}
@@ -295,8 +297,10 @@ export default function ShopPage() {
         onAddToCart={s.addToCart}
         onToggleFavorite={s.toggleFavorite}
       />
+      )}
 
       {/* 18. CART DRAWER */}
+      {s.cartOpen && (
       <CartDrawer
         open={s.cartOpen}
         cart={s.cart}
@@ -318,6 +322,7 @@ export default function ShopPage() {
           s.setCheckoutOpen(true);
         }}
       />
+      )}
 
       {/* 19. CHECKOUT MODAL — dynamically imported chunk */}
       {s.checkoutOpen && (

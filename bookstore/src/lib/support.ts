@@ -14,14 +14,7 @@ export function shouldEscalate(text: string): boolean {
 
 export function botReply(text: string): string {
   if (shouldEscalate(text)) {
-    return "Ok, em chuyen cho nhan vien ho tro ngay. Cho em xin it phut nhe.";
+    return "Ok, em chuyển cho nhân viên hỗ trợ ngay. Anh/chị chờ em ít phút nhé.";
   }
-  // Canned: covers 80% of "how do I…" without an LLM. Anything else
-  // bounces up the queue when the customer asks for a person.
-  return "Cam on ban da lien he. Bo phan ho tro se phan hoi trong vong 30 phut trong gio hanh chinh. Neu can gap ngay, vui long goi hotline hoac nhan nut 'Gap nguoi' de duoc ho tro truc tiep.";
-}
-
-export function isFirstUserMessage(messageCount: number): boolean {
-  // The first USER message in a thread is the opener. Bot replies to it.
-  return messageCount === 0;
+  return "Cảm ơn anh/chị đã liên hệ. Em đã ghi nhận yêu cầu và sẽ chuyển tới nhân viên phụ trách. Nếu cần gấp, anh/chị có thể nhắn thêm mã đơn hàng hoặc số điện thoại đặt hàng.";
 }

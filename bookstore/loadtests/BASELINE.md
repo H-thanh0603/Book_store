@@ -121,3 +121,21 @@ Reports GROUP BY (Part 8): 0.26 ms — mọi hop index-served.
 
 Chuẩn đối chiếu: benchmark full-scale (1000 VUs) nên chạy trên staging với DB
 production-sized và Redis thật — local baseline chỉ để bắt regression tương đối.
+
+## Verification run sau export/support optimization — local 2026-11-30
+
+Cùng kịch bản `CATALOG_VUS=50 CHECKOUT_VUS=10 DURATION=1m`, `LOADTEST_MODE=1`,
+`next start` đơn process trên máy dev. Đây là kiểm chứng không regression sau
+đợt export streaming/support chat, không phải bằng chứng cải thiện latency vì
+machine load và số checkout khác run trước.
+
+| Chỉ số | Giá trị |
+| --- | ---: |
+| Catalog p95 | **31.1 ms** |
+| Checkout p95 | **54.55 ms** |
+| Checkout 5xx | **0 / 467** |
+| HTTP failed | **0 / 5 688** |
+| Checks passed | **5 688 / 5 688** |
+| Throughput | 34.3 req/s |
+
+k6 exit 0 — mọi threshold pass.

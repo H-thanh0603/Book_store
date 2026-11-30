@@ -1,4 +1,7 @@
 import ExcelJS from 'exceljs'
+import { createWriteStream } from 'node:fs'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 
 export type ExportFormat = 'csv' | 'xlsx'
 
@@ -64,6 +67,79 @@ export async function exportData<T extends Record<string, unknown>>(
     contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     extension: 'xlsx',
   }
+}
+
+// Stream rows directly to disk for async exports. The synchronous export path
+// intentionally materializes ≤10k rows; background jobs may walk 200k rows and
+// must not keep either the dataset or the output file in memory.
+export async function writeExportFile<T extends Record<string, unknown>>(input: {
+  filePath: string
+  format: ExportFormat
+  columns: ExportColumn<T>[]
+  rows: AsyncIterable<T>
+}): Promise<number> {
+  if (input.format === 'csv') return writeCsvFile(input)
+  return writeXlsxFile(input)
+}
+
+async function writeCsvFile<T extends Record<string, unknown>>(input: {
+  filePath: string
+  columns: ExportColumn<T>[]
+  rows: AsyncIterable<T>
+}): Promise<number> {
+  let rowCount = 0
+  const columns = input.columns
+  async function* lines() {
+    yield `${columns.map((c) => csvField(c.header)).join(',')}\r\n`
+    let pending: string[] = []
+    for await (const item of input.rows) {
+      rowCount++
+      pending.push(`${columns.map((col) => csvField(cellValue(col, item))).join(',')}\r\n`)
+      if (pending.length >= 100) {
+        yield pending.join('')
+        pending = []
+      }
+    }
+    if (pending.length) yield pending.join('')
+  }
+  await pipeline(Readable.from(lines()), createWriteStream(input.filePath))
+  return rowCount
+}
+
+async function writeXlsxFile<T extends Record<string, unknown>>(input: {
+  filePath: string
+  columns: ExportColumn<T>[]
+  rows: AsyncIterable<T>
+}): Promise<number> {
+  const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({
+    filename: input.filePath,
+    useStyles: false,
+    useSharedStrings: false,
+  })
+  const worksheet = workbook.addWorksheet('Data')
+  worksheet.addRow(input.columns.map((c) => c.header)).commit()
+
+  let rowCount = 0
+  let failure: unknown = null
+  try {
+    for await (const item of input.rows) {
+      worksheet.addRow(input.columns.map((col) => cellValue(col, item))).commit()
+      rowCount++
+    }
+  } catch (error) {
+    failure = error
+  }
+
+  // Even a failed iteration must close the zip/file handles. The partial file
+  // is deleted by the caller, but leaving the archiver open would leak the worker.
+  try {
+    worksheet.commit()
+    await workbook.commit()
+  } catch (error) {
+    failure ??= error
+  }
+  if (failure) throw failure
+  return rowCount
 }
 
 /**

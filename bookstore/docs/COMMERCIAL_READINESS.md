@@ -35,6 +35,17 @@ Cập nhật: 2026-11-30. Tài liệu này ghi lại các thay đổi đã tri�
 - `themeColor`/`viewport` chuyển sang export `viewport` đúng Next 16.
 - `instrumentation.ts` tách Node-only implementation theo đúng hướng dẫn runtime-conditional require; Edge compile không còn lỗi `process.on`.
 
+
+### Optimization evidence — 2026-11-30
+
+- Async export worker đã chuyển sang cursor pagination + streaming file writer cho CSV/XLSX. `MAX_ROWS_ASYNC=200_000` giờ là contract thật; file lỗi được xóa và worker re-resolve live permission/store scope khi build.
+- Worker export cũng fail closed nếu requester không còn thuộc org của job. Store-scoped product export chỉ cộng balances trong store scope, không lộ tồn các chi nhánh khác.
+- Microbenchmark synthetic 50k rows trên cùng máy: XLSX streaming khoảng **701ms / 116-119MB RSS** so với buffered **2444ms / peak khoảng 596MB RSS** (~3.5x nhanh hơn, ~5x ít memory hơn). CSV streaming không hứa latency tốt hơn nhưng giảm memory đáng kể.
+- Support chat customer-side đã được wire vào `/api/storefront/support` + UI account, với canned bot acknowledgement, escalation “gặp người thật”, rate limit và privacy export/delete coverage sẵn có.
+- `streamLlm` và `invalidateOrgReports` đã xóa vì không có caller/contract hiện tại; Knip ratchet giảm còn 30 findings.
+- Lighthouse `/shop` local: accessibility cải thiện **89 -> 95** sau accessible names/heading fixes. Sau khi giảm lô render catalog đầu 48 -> 24 sản phẩm, hai lần đo liên tiếp cho performance **82-84/100**, TBT **600-630ms** so với baseline đầu phiên **75/100, 1310ms**; đây là tín hiệu tốt trên local nhưng vẫn cần xác nhận trên staging vì Lighthouse local biến động mạnh.
+- k6 verification local sau thay đổi: catalog p95 **31.1ms**, checkout p95 **54.55ms**, **0/467** checkout 5xx, **0/5.688** HTTP failures. Đây là pass/no-regression check, không phải bằng chứng tăng tốc vì số request và machine load khác baseline cũ.
+
 ### CI/security hygiene
 
 - Sửa logic npm audit trong `.github/workflows/ci.yml`: production high+ và mọi critical đều chặn; không còn bị shell `||` che high-only production vulnerabilities.
@@ -47,9 +58,9 @@ Cập nhật: 2026-11-30. Tài liệu này ghi lại các thay đổi đã tri�
 |---|---|
 | `npx tsc --noEmit` | PASS |
 | `npm run lint` | PASS |
-| `npm test` | PASS — 80 files / 507 tests |
+| `npm test` | PASS — 82 files / 519 tests |
 | `npm run test:unit` | PASS — 72 files / 484 tests (subset lib) |
-| `npm run test:integration` | PASS — 3 DB-backed scripts/tests |
+| `npm run test:integration` | PASS — 4 DB-backed integration checks, including async export tenant-scope negative test |
 | `npm run knip` | PASS |
 | `npx playwright test e2e/accessibility.spec.ts` | PASS — 4/4 scans |
 | `npm run build` | PASS |
@@ -83,18 +94,18 @@ Lưu ý: tenant smoke `signup-verify-20261130@example.com` còn nằm trong data
 | Giá trị thực tế | 16/20 | Nền omnichannel rất rộng; signup tenant thật và POS/inventory integration có bằng chứng. Chưa chứng minh với merchant thật. |
 | Tính năng và khác biệt | 16/20 | POS, OMS, inventory, promotion, loyalty, AI/approval, webhooks, billing, multi-tenant. Một số khác biệt AI chưa được benchmark chất lượng. |
 | UI/UX | 11/15 | Storefront/auth có axe pass; admin chưa scan axe đầy đủ và còn backlog jsx-a11y. |
-| Hiệu năng | 6/10 | Có load-test/baseline sẵn nhưng chưa benchmark lại sau thay đổi; không claim cải thiện hiệu năng. |
+| Hiệu năng | 7/10 | Export batch có bằng chứng streaming rõ; k6 no-regression pass; storefront local cải thiện TBT sau progressive reveal nhỏ hơn. Vẫn cần staging Lighthouse/POS measurement. |
 | Kiến trúc/code | 8/10 | Typecheck/lint/test/build sạch; modular monolith và RBAC canonical tốt hơn. Knip vẫn có backlog. |
 | Bảo mật/quyền riêng tư | 8/10 | Audit sạch, gates quan trọng được sửa, privacy rights có test. Chưa pentest, chưa verify provider sandbox đầy đủ. |
-| Ổn định | 8/10 | 507 unit + integration POS/inventory pass. E2E browser còn giới hạn accessibility smoke; chưa full critical journey. |
+| Ổn định | 8/10 | 519 unit + integration POS/inventory/export pass. E2E browser còn giới hạn accessibility smoke; chưa full critical journey. |
 | Triển khai/thương mại hóa | 3/5 | Build/deploy docs tốt, nhưng secrets/domain/payment/e-invoice/SMTP production chưa cấu hình và legal chưa review. |
-| **Tổng** | **76/100** | Chưa đạt mục tiêu 90; đây là điểm evidence-based, không phải điểm marketing. |
+| **Tổng** | **77/100** | Chưa đạt mục tiêu 90; đây là điểm evidence-based, không phải điểm marketing. |
 
 ## 4. Công việc còn lại theo thứ tự giá trị
 
 1. Full critical-journey Playwright: signup → login staff → POS sale → storefront checkout → return/refund → export/delete customer.
 2. axe scan cho admin/POS/workspace và remediation backlog jsx-a11y toàn repo.
-3. Benchmark trước/sau cho catalog/search/checkout/POS; chỉ claim bằng số liệu.
+3. Benchmark staging ổn định cho catalog/search/checkout/POS và Lighthouse nhiều lần; local hiện đủ để phát hiện regression nhưng quá nhiễu để claim frontend speedup.
 4. OpenAPI contract scoped cho public agent/storefront/webhook APIs; MCP Inspector smoke; promptfoo eval cho concierge/merchant agent.
 5. Mailpit E2E cho reset/verify email; sandbox VNPay/e-invoice/shipping; restore drill trên môi trường staging.
 6. Đánh giá migration/backfill riêng cho AI transcript legacy chưa thể gán customer; hiện các row anonymous/legacy chỉ xóa theo retention job.
