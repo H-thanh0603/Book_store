@@ -92,7 +92,7 @@ async function buildExportFile(jobId: string): Promise<number> {
     job.format as ExportFormat,
   );
   await mkdir(EXPORT_DIR, { recursive: true });
-  const filePath = join(EXPORT_DIR, `${job.id}.${result.extension}`);
+  const filePath = join(/* turbopackIgnore: true */ EXPORT_DIR, `${job.id}.${result.extension}`);
   await writeFile(filePath, result.buffer);
   await prisma.exportJob.update({ where: { id: job.id }, data: { filePath } });
   return data.length;

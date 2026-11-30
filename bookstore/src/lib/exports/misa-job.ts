@@ -62,7 +62,7 @@ export async function runDailyMisaExport(): Promise<{ produced: number; path: st
   let produced = 0;
   for (const o of orgs) {
     const { name, bytes, counts } = await buildOrgZip(o.id, from, to);
-    const target = path.join(outDir, name);
+    const target = path.join(/* turbopackIgnore: true */ outDir, name);
     await fs.writeFile(target, bytes);
     console.log(JSON.stringify({
       level: "info", event: "misa_export", org: o.slug ?? o.id, file: name,
