@@ -43,8 +43,9 @@ export default function SignupForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-4 font-serif">
       <div>
-        <label className="block text-xs font-bold text-slate-700 mb-1">Tên nhà sách *</label>
+        <label htmlFor="signup-org-name" className="block text-xs font-bold text-slate-700 mb-1">Tên nhà sách *</label>
         <input
+          id="signup-org-name"
           required minLength={2} maxLength={80}
           value={orgName} onChange={(e) => setOrgName(e.target.value)}
           placeholder="VD: Nhà Sách Cá Chép"
@@ -52,16 +53,18 @@ export default function SignupForm() {
         />
       </div>
       <div>
-        <label className="block text-xs font-bold text-slate-700 mb-1">Tên cửa hàng (mặc định: trụ sở)</label>
+        <label htmlFor="signup-store-name" className="block text-xs font-bold text-slate-700 mb-1">Tên cửa hàng (mặc định: trụ sở)</label>
         <input
+          id="signup-store-name"
           value={storeName} onChange={(e) => setStoreName(e.target.value)}
           placeholder="VD: Cá Chép Quận 1"
           className="w-full bg-white border border-[#ede5d8] rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#8c2d19]/20 focus:border-[#8c2d19]"
         />
       </div>
       <div>
-        <label className="block text-xs font-bold text-slate-700 mb-1">Email chủ cửa hàng *</label>
+        <label htmlFor="signup-email" className="block text-xs font-bold text-slate-700 mb-1">Email chủ cửa hàng *</label>
         <input
+          id="signup-email"
           required type="email"
           value={email} onChange={(e) => setEmail(e.target.value)}
           placeholder="owner@casach.vn"
@@ -69,8 +72,9 @@ export default function SignupForm() {
         />
       </div>
       <div>
-        <label className="block text-xs font-bold text-slate-700 mb-1">Mật khẩu (tối thiểu 10 ký tự) *</label>
+        <label htmlFor="signup-password" className="block text-xs font-bold text-slate-700 mb-1">Mật khẩu (tối thiểu 10 ký tự) *</label>
         <input
+          id="signup-password"
           required minLength={10} type="password"
           value={password} onChange={(e) => setPassword(e.target.value)}
           className="w-full bg-white border border-[#ede5d8] rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#8c2d19]/20 focus:border-[#8c2d19]"

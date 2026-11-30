@@ -39,8 +39,10 @@ jobs:
       # CVEs in the dependency tree. Moderate findings stay visible via the
       # job log without blocking — tighten to --audit-level=moderate once the
       # backlog is clean.
-      - name: Dependency audit (high+ blocks)
-        run: npm audit --omit=dev --audit-level=high || npm audit --audit-level=critical
+      - name: Dependency audit (production high+, all critical)
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm audit --audit-level=critical
 
   build-test:
     name: Build & Integration Tests

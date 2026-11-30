@@ -2,13 +2,13 @@
 // Small lookup endpoint for the management pages' dropdowns.
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireAuth, resolveStoreScope } from "@/lib/auth";
+import { requireOrgActive, resolveStoreScope } from "@/lib/auth";
 import { requireOrgId } from "@/lib/org-scope";
 import { apiError, ok } from "@/lib/api";
 
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth();
+    const auth = await requireOrgActive();
     const orgId = requireOrgId(auth); // Q35 fail-closed: no org-less roam
     const kind = req.nextUrl.searchParams.get("kind");
     if (kind === "suppliers")

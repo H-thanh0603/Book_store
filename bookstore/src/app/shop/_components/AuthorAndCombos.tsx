@@ -58,8 +58,8 @@ export function ComboBundlesSection({
   onAddCombo: (bundle: ComboBundle) => void;
 }) {
   const cardThemes = [
-    { border: "border-amber-200", bg: "from-amber-50/50 to-white", tagBg: "bg-amber-500 text-white" },
-    { border: "border-emerald-200", bg: "from-emerald-50/50 to-white", tagBg: "bg-emerald-600 text-white" },
+    { border: "border-amber-200", bg: "from-amber-50/50 to-white", tagBg: "bg-amber-800 text-white" },
+    { border: "border-emerald-200", bg: "from-emerald-50/50 to-white", tagBg: "bg-emerald-800 text-white" },
     { border: "border-[#e8dac5]", bg: "from-[#faf4ea]/50 to-white", tagBg: "bg-[#8c2d19] text-white" },
   ];
 
@@ -109,11 +109,11 @@ export function ComboBundlesSection({
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
                 <div>
-                  <span className="text-[11px] text-slate-400 line-through block font-medium">
+                  <span className="text-[11px] text-slate-600 line-through block font-medium">
                     {money(bundle.originalPrice)}
                   </span>
                   <b className="text-xl font-black text-[#8c2d19]">{money(bundle.price)}</b>
-                  <span className="block text-[11px] text-slate-400 mt-0.5">Giá gói tham chiếu — tính theo từng món thêm vào giỏ</span>
+                  <span className="block text-[11px] text-slate-600 mt-0.5">Giá gói tham chiếu — tính theo từng món thêm vào giỏ</span>
                 </div>
                 <button
                   onClick={() => onAddCombo(bundle)}

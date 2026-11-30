@@ -28,14 +28,14 @@ export function BlogSection({ articles }: { articles: BlogArticle[] }) {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold">
                 <span className="text-[#8c2d19] bg-[#faf4ea] px-2.5 py-0.5 rounded-full">{art.category}</span>
-                <span className="text-slate-400 font-medium">{art.readTime}</span>
+                <span className="text-slate-600 font-medium">{art.readTime}</span>
               </div>
               <h3 className="font-serif font-bold text-base text-slate-900 leading-snug">
                 {art.title}
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed italic">&ldquo;{art.snippet}&rdquo;</p>
             </div>
-            <div className="pt-3 border-t border-[#f3ece1] flex items-center justify-between text-xs text-slate-400">
+            <div className="pt-3 border-t border-[#f3ece1] flex items-center justify-between text-xs text-slate-600">
               <span>{art.date}</span>
               <Link
                 href={`/blog/${art.id}`}
@@ -281,8 +281,10 @@ export function ShopFooter({ activeStoreName }: { activeStoreName: string }) {
           <Link href="/stores" className="hover:text-[#8c2d19]">Chi nhánh</Link>
           <Link href="/track" className="hover:text-[#8c2d19]">Tra cứu đơn</Link>
           <Link href="/shop/account" className="hover:text-[#8c2d19]">Tài khoản</Link>
+          <Link href="/privacy" className="hover:text-[#8c2d19]">Quyền riêng tư</Link>
+          <Link href="/terms" className="hover:text-[#8c2d19]">Điều khoản</Link>
         </nav>
-        <p className="text-xs text-slate-400 font-medium">
+        <p className="text-xs text-slate-600 font-medium">
           © 2026 Melio Bookstore · Hiệu Sách Tri Thức &amp; Nghệ Thuật Đọc
         </p>
       </div>

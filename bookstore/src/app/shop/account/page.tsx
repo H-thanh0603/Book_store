@@ -14,6 +14,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { csrfHeaders } from "@/lib/csrf-client";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 type AuthState =
   | { anonymous: true }
@@ -64,6 +65,7 @@ function AccountInner() {
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [member, setMember] = useState<Member | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const customerId = auth && !("anonymous" in auth) ? auth.customerId : null;
 
   // Auto-consume ?verify=... if present.
@@ -155,6 +157,59 @@ function AccountInner() {
     router.refresh();
   }
 
+
+  async function exportData() {
+    setErr(null); setMsg(null); setBusy(true);
+    try {
+      const res = await fetch("/api/storefront/account/export");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setErr(data?.message ?? "Không thể xuất dữ liệu");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `melio-du-lieu-ca-nhan-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setMsg("Đã tải xuống bản sao dữ liệu cá nhân.");
+    } catch {
+      setErr("Lỗi mạng khi xuất dữ liệu.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmDelete(password?: string) {
+    setConfirmingDelete(false);
+    if (!password) return;
+    setErr(null); setMsg(null); setBusy(true);
+    try {
+      const res = await fetch("/api/storefront/account", {
+        method: "DELETE",
+        headers: { "content-type": "application/json", ...(await csrfHeaders()) },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErr(data?.message ?? "Không thể xóa tài khoản");
+        return;
+      }
+      setAuth({ anonymous: true });
+      setMember(null);
+      setMsg("Tài khoản đã được ẩn danh. Dữ liệu thuế/kế toán bắt buộc vẫn được giữ theo pháp luật.");
+      router.refresh();
+    } catch {
+      setErr("Lỗi mạng khi xóa tài khoản.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitBirthday(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErr(null); setMsg(null); setBusy(true);
@@ -213,12 +268,39 @@ function AccountInner() {
             ) : <p className="text-xs text-slate-500">Điểm sẽ được cộng sau mỗi đơn hàng đủ điều kiện.</p>}
           </section>
         ) : null}
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+          <div>
+            <h2 className="font-serif font-bold text-base text-slate-900">Quyền riêng tư</h2>
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              Bạn có thể tải xuống toàn bộ dữ liệu cá nhân hoặc yêu cầu ẩn danh tài khoản. Đơn hàng, hóa đơn thuế và chứng từ kế toán chỉ được giữ trong thời hạn pháp luật yêu cầu.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={exportData} disabled={busy} className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50 disabled:opacity-60 cursor-pointer">
+              Tải dữ liệu của tôi
+            </button>
+            <button onClick={() => setConfirmingDelete(true)} disabled={busy} className="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100 disabled:opacity-60 cursor-pointer">
+              Xóa / ẩn danh tài khoản
+            </button>
+          </div>
+        </section>
         <div className="flex flex-wrap gap-2">
           <Link href="/shop/orders" className="px-4 py-2 rounded-2xl bg-[#8c2d19] hover:bg-[#7a2816] text-white text-xs font-bold shadow-xs">Lịch sử đơn hàng</Link>
           <Link href="/shop/wishlist" className="px-4 py-2 rounded-2xl border border-slate-200 bg-white text-slate-700 text-xs font-bold">Sách yêu thích</Link>
           <button onClick={logout} className="px-4 py-2 rounded-2xl border border-[#e8dac5] text-[#8c2d19] text-xs font-bold hover:bg-[#faf4ea] cursor-pointer">Đăng xuất</button>
         </div>
         <TierBenefits />
+        <ConfirmDialog
+          request={confirmingDelete ? {
+            title: "Xóa / ẩn danh tài khoản?",
+            body: "Hành động này không thể hoàn tác. Phiên đăng nhập, giỏ hàng, wishlist, hội thoại hỗ trợ, dữ liệu AI và thông báo sẽ bị xóa; danh tính trên đơn hàng sẽ được ẩn danh. Chứng từ thuế/kế toán bắt buộc được giữ theo pháp luật.",
+            confirmLabel: "Xóa vĩnh viễn",
+            danger: true,
+            input: { label: "Nhập mật khẩu hiện tại để xác nhận", required: true, type: "password" },
+          } : null}
+          onConfirm={(password) => void confirmDelete(password)}
+          onCancel={() => setConfirmingDelete(false)}
+        />
       </div>
     );
   }

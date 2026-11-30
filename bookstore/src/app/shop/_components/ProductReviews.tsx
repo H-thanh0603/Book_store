@@ -96,7 +96,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
             <Stars value={Math.round(average)} /> {average}/5 ({count})
           </span>
         ) : (
-          <span className="text-xs text-slate-400">Chưa có đánh giá — hãy là người đầu tiên</span>
+          <span className="text-xs text-slate-600">Chưa có đánh giá — hãy là người đầu tiên</span>
         )}
       </div>
 
@@ -110,7 +110,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
               </div>
               {r.title && <p className="font-bold text-slate-800">{r.title}</p>}
               <p className="text-slate-600 leading-relaxed">{r.body}</p>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-600">
                 {new Date(r.createdAt).toLocaleDateString("vi-VN")}
               </span>
             </div>

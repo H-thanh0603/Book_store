@@ -35,7 +35,7 @@ export default function DepartmentCards({
           >
             <Icon className="w-4 h-4" />
             <span>{dept.name}</span>
-            <span className={`font-mono text-[11px] ${isActive ? "text-[#ffd56a]/80" : "text-slate-400"}`}>
+            <span className={`font-mono text-[11px] ${isActive ? "text-[#ffd56a]/80" : "text-slate-600"}`}>
               {dept.count}
             </span>
           </button>

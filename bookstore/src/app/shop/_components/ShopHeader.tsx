@@ -45,7 +45,7 @@ export default function ShopHeader({
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-[#ede5d8] shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3 sm:gap-6">
         {/* Heritage Brand Logo */}
-        <Link href="/shop" className="flex items-center gap-2.5 shrink-0 group" aria-label="Melio Bookstore">
+        <Link href="/shop" className="flex items-center gap-2.5 shrink-0 group">
           <div className="size-11 rounded-2xl bg-gradient-to-tr from-[#8c2d19] via-[#a63a1f] to-[#d97706] text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-all">
             <BookOpen className="w-6 h-6" />
           </div>
@@ -133,7 +133,7 @@ export default function ShopHeader({
                       ))}
                     </div>
                   ) : (
-                    <div className="text-center py-4 text-xs text-slate-400">
+                    <div className="text-center py-4 text-xs text-slate-600">
                       Không tìm thấy sản phẩm khớp với từ khóa
                     </div>
                   )}

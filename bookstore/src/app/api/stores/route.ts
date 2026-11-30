@@ -2,14 +2,14 @@
 import { NextRequest } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { requirePermission, requireAuth, resolveStoreScope } from "@/lib/auth";
+import { requirePermission, requireOrgActive, resolveStoreScope } from "@/lib/auth";
 import { requireOrgId } from "@/lib/org-scope";
 import { assertWithinPlanLimits } from "@/lib/plan-limits";
 import { apiError, ok, fail, reqStr, optBool, requireRef } from "@/lib/api";
 
 export async function GET() {
   try {
-    const auth = await requireAuth();
+    const auth = await requireOrgActive();
     const orgId = requireOrgId(auth); // Q35 fail-closed
     const scope = resolveStoreScope(auth);
     const stores = await prisma.store.findMany({
@@ -37,26 +37,33 @@ export async function POST(req: NextRequest) {
     const b = await req.json();
     const code = reqStr(b.code, "code", 16);
     const name = reqStr(b.name, "name");
-    let regionId = b.regionId ?? null;
-    if (regionId) requireRef(await prisma.region.findUnique({ where: { id: String(regionId) }, select: { id: true, orgId: true } }), "Region");
-    regionId ??= (await prisma.region.findFirst())?.id;
+    const orgId = requireOrgId(auth);
+    // Multi-tenant default: without an explicit regionId, choose a region in
+    // the caller's own org. The old unscoped findFirst usually picked the demo
+    // tenant's first region, so a second store became impossible for real tenants.
+    const requestedRegionId = b.regionId ? String(b.regionId) : null;
     const region = requireRef(
-      await prisma.region.findUnique({ where: { id: String(regionId) }, select: { id: true, orgId: true } }),
+      requestedRegionId
+        ? await prisma.region.findUnique({ where: { id: requestedRegionId }, select: { id: true, orgId: true } })
+        : await prisma.region.findFirst({ where: { orgId }, select: { id: true, orgId: true } }),
       "Region",
     );
     // SEC-004/005: the store inherits its org from the region, and the region
     // must belong to the caller's org (legacy superuser without org bypasses).
-    if (auth.orgId && region.orgId !== auth.orgId)
+    if (region.orgId !== orgId)
       fail(403, "FORBIDDEN", "Region belongs to another organization");
     if (await prisma.store.findFirst({ where: { code, orgId: region.orgId } }))
       fail(409, "DUPLICATE", `Store code ${code} exists`);
     try {
       const store = await prisma.store.create({
         data: {
-          code, name, regionId, orgId: region.orgId,
+          code, name, regionId: region.id, orgId: region.orgId,
           stockLocations: { create: { name: `${name} — Kho sau`, type: "STORE_STOCKROOM" } },
+          // A branch that cannot open POS is not provisioned. Pair the default
+          // stockroom with a first terminal, mirroring self-serve signup.
+          posTerminals: { create: { name: `${code}-POS-01` } },
         },
-        include: { stockLocations: true },
+        include: { stockLocations: true, posTerminals: true },
       });
       await prisma.auditLog.create({
         data: { actorId: auth.userId, action: "store.create", entity: "Store", entityId: store.id, after: { code: store.code, name: store.name } },

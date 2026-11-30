@@ -13,7 +13,7 @@ export function RatingStars({ avg, count, className = "" }: { avg: number; count
     <span className={`inline-flex items-center gap-1 ${className}`} aria-label={`${avg} trên 5 sao từ ${count} đánh giá`}>
       <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
       <b className="text-xs text-slate-800">{avg}</b>
-      <span className="text-[11px] text-slate-400">({count})</span>
+      <span className="text-[11px] text-slate-600">({count})</span>
     </span>
   );
 }
@@ -309,7 +309,7 @@ function ProductRow({
     <article className="p-5 rounded-3xl bg-white border border-[#ede5d8] shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-6 group">
       <div className="flex items-start sm:items-center gap-4">
         {/* Cover preview */}
-        <button onClick={() => onQuickView(product)} className="shrink-0 cursor-pointer text-left w-24" aria-label={`Xem nhanh ${product.name}`}>
+        <button onClick={() => onQuickView(product)} className="shrink-0 cursor-pointer text-left w-24">
           <ProductCover
             id={product.id}
             name={product.name}
@@ -358,7 +358,7 @@ function ProductRow({
           <b className="text-lg font-black text-slate-900 block">
             {variant ? money(variant.price) : "Liên hệ"}
           </b>
-          <span className="text-[11px] text-slate-400 font-medium">Giá niêm yết</span>
+          <span className="text-[11px] text-slate-600 font-medium">Giá niêm yết</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -420,7 +420,7 @@ function ProductCard({
       </button>
 
       {/* Book / Product Box */}
-      <button onClick={() => onQuickView(product)} className="relative cursor-pointer" aria-label={`Xem nhanh ${product.name}`}>
+      <button onClick={() => onQuickView(product)} className="relative cursor-pointer">
         <ProductCover
           id={product.id}
           name={product.name}

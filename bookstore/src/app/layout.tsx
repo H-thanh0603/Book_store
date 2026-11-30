@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/contexts/CartContext";
@@ -29,8 +29,6 @@ export const metadata: Metadata = {
   },
   description: "Nhà sách trực tuyến Melio — đặt sách giao tận nơi hoặc nhận tại cửa hàng.",
   manifest: "/manifest.json",
-  themeColor: "#8c2d19",
-  viewport: "width=device-width, initial-scale=1",
   openGraph: {
     type: "website",
     locale: "vi_VN",
@@ -42,6 +40,12 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
     title: "Melio",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#8c2d19",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

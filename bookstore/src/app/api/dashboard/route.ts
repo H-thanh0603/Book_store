@@ -5,6 +5,22 @@ import { requireOrgId } from "@/lib/org-scope";
 import { apiError, ok } from "@/lib/api";
 import { zonedStartOfDay, zonedStartOfMonth } from "@/lib/time";
 
+
+async function setupProgress(orgId: string, storeIds: string[]) {
+  const [products, stockedVariants, posTerminals, staff, sales] = await Promise.all([
+    prismaRead.product.count({ where: { orgId } }),
+    prismaRead.inventoryBalance.count({
+      where: { onHand: { gt: 0 }, location: { storeId: { in: storeIds } } },
+    }),
+    prismaRead.posTerminal.count({ where: { storeId: { in: storeIds }, active: true } }),
+    prismaRead.user.count({ where: { orgId, active: true } }),
+    prismaRead.posTransaction.count({
+      where: { status: "COMPLETED", shift: { terminal: { storeId: { in: storeIds } } } },
+    }),
+  ]);
+  return { products, stockedVariants, posTerminals, staff, sales };
+}
+
 // GET /api/dashboard — all metrics computed from real transactions (spec §114 Flow 8).
 // Report reads are seconds-stale-tolerant → served from the read replica when configured.
 export async function GET() {
@@ -23,6 +39,7 @@ export async function GET() {
         lowStock: [],
         topProducts: [],
         recentTransactions: [],
+        setup: await setupProgress(orgId, []),
       });
     }
     // Business-day windows follow the store's timezone (APP_TIMEZONE), not host TZ.
@@ -32,7 +49,7 @@ export async function GET() {
     const transactionStoreFilter = Prisma.sql`AND t."storeId" IN (${Prisma.join(storeScope)})`;
     const locationStoreFilter = Prisma.sql`AND l."storeId" IN (${Prisma.join(storeScope)})`;
 
-    const [todayAgg, monthAgg, orderCount, customerCount, lowStock, topProducts, recentTxns] =
+    const [todayAgg, monthAgg, orderCount, customerCount, lowStock, topProducts, recentTxns, setup] =
       await Promise.all([
         prismaRead.$queryRaw<{ total: string; count: bigint }[]>`
           SELECT COALESCE(SUM(total),0)::text AS total, COUNT(*) AS count FROM "PosTransaction" t
@@ -67,6 +84,7 @@ export async function GET() {
           take: 10, orderBy: { createdAt: "desc" },
           include: { shift: { include: { terminal: { include: { store: true } } } } },
         }),
+        setupProgress(orgId, storeScope),
       ]);
 
     return ok({
@@ -80,6 +98,7 @@ export async function GET() {
         number: t.number, total: Number(t.total), time: t.createdAt,
         store: t.shift.terminal.store.name,
       })),
+      setup,
     });
   } catch (err) {
     return apiError(err);

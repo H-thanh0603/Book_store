@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
       password: body.password,
       storeName: body.storeName?.trim() || undefined,
     });
-    return NextResponse.json({ orgId: result.orgId, slug: result.slug }, { status: 201 });
+    return NextResponse.json({ orgId: result.orgId, storeId: result.storeId, slug: result.slug }, { status: 201 });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")
       return ok({ error: "CONFLICT", message: "email or org slug already taken" }, 409);

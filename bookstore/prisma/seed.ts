@@ -4,6 +4,7 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import pg from "pg";
 import { scryptSync, randomBytes, randomUUID } from "crypto";
+import { PERMISSION_CODES, ROLE_PERMISSIONS } from "../src/lib/permissions";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg(new pg.Pool({ connectionString: process.env.DATABASE_URL })),
@@ -21,27 +22,11 @@ const seedUserPassword = (() => {
   return value;
 })();
 
-const PERMS = [
-  "product.view", "product.update", "inventory.view", "inventory.adjust",
-  "inventory.manage",
-  "inventory.transfer", "pos.sell", "pos.refund", "pos.override_price",
-  "purchase.view", "purchase.create", "purchase.approve", "purchase.receive",
-  "customer.view", "customer.update", "promotion.view", "promotion.manage",
-  "reports.financial.view", "reports.store.view", "admin.users", "admin.config",
-  // Referenced by /api/billing + /api/webhooks + /api/payments/refunds but
-  // never seeded before — every settings route 403'd for owner/admin too.
-  "settings.read", "settings.write",
-];
+const PERMS = PERMISSION_CODES;
 
-const ROLE_PERMS: Record<string, string[]> = {
-  cashier: ["product.view", "inventory.view", "pos.sell", "pos.refund", "customer.view", "customer.update"],
-  sales: ["product.view", "inventory.view", "inventory.transfer", "customer.view"],
-  warehouse: ["product.view", "inventory.view", "inventory.adjust", "inventory.manage", "inventory.transfer", "purchase.view", "purchase.receive"],
-  store_manager: ["product.view", "product.update", "inventory.view", "inventory.adjust", "inventory.manage", "inventory.transfer", "pos.sell", "pos.refund", "purchase.view", "purchase.create", "customer.view", "promotion.view", "promotion.manage", "reports.store.view"],
-  purchasing: ["product.view", "inventory.view", "purchase.view", "purchase.create", "purchase.approve", "purchase.receive", "reports.store.view"],
-  admin: PERMS,
-  owner: PERMS,
-};
+// Canonical matrix lives in src/lib/permissions.ts so a fresh signup and this
+// demo seed cannot drift apart (invoices/webhooks/gift-card permissions are
+// part of the product surface, not optional grants).
 
 async function getOrCreateOrg() {
   let org = await prisma.organization.findFirst({ where: { name: "Nhà Sách Melio" } });
@@ -96,7 +81,7 @@ async function main() {
   const perms = await Promise.all(
     PERMS.map((code) => prisma.permission.upsert({ where: { code }, create: { code }, update: {} }))
   );
-  for (const [roleName, codes] of Object.entries(ROLE_PERMS)) {
+  for (const [roleName, codes] of Object.entries(ROLE_PERMISSIONS)) {
     const role = await prisma.role.upsert({ where: { name: roleName }, create: { name: roleName }, update: {} });
     for (const code of codes) {
       const p = perms.find((x) => x.code === code)!;

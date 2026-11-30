@@ -26,6 +26,8 @@ const PUBLIC_PATHS = [
 const PUBLIC_PAGE_PREFIXES = [
   "/login",
   "/signup",
+  "/privacy",
+  "/terms",
   "/shop",
   "/deals",
   "/bestsellers",

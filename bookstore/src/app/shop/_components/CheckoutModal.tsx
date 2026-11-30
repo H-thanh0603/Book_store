@@ -384,7 +384,7 @@ export default function CheckoutModal({
               <p
                 id="checkout-coupon-hint"
                 className={`mt-1.5 text-[11px] font-semibold flex items-center gap-1 ${
-                  couponHint.tone === "error" ? "text-red-600" : couponHint.tone === "ok" ? "text-[#14532d]" : "text-slate-400"
+                  couponHint.tone === "error" ? "text-red-600" : couponHint.tone === "ok" ? "text-[#14532d]" : "text-slate-600"
                 }`}
               >
                 {couponHint.tone === "ok" && <Check className="w-3.5 h-3.5" />}
@@ -400,7 +400,7 @@ export default function CheckoutModal({
           {cart.map((line) => (
             <div key={line.variantId} className="px-3.5 py-2 flex items-center justify-between text-xs">
               <span className="line-clamp-1 pr-3">
-                {line.name} <b className="text-slate-400">× {line.quantity}</b>
+                {line.name} <b className="text-slate-600">× {line.quantity}</b>
               </span>
               <b className="shrink-0">{money(line.price * line.quantity)}</b>
             </div>

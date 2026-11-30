@@ -113,7 +113,7 @@ export default function ShopperBell() {
             <span className="text-[#8c2d19]">{unread.length} mới</span>
           </div>
           {items.length === 0 ? (
-            <p className="py-4 text-center text-xs text-slate-400">Chưa có thông báo nào.</p>
+            <p className="py-4 text-center text-xs text-slate-600">Chưa có thông báo nào.</p>
           ) : (
             <div className="max-h-72 overflow-y-auto pr-1 space-y-2">
               {items.map((n) => (
@@ -123,7 +123,7 @@ export default function ShopperBell() {
                     {n.title}
                   </b>
                   <p className="text-[11px] text-slate-600 mt-0.5">{n.body}</p>
-                  <span className="text-[11px] text-slate-400">{new Date(n.createdAt).toLocaleString("vi-VN")}</span>
+                  <span className="text-[11px] text-slate-600">{new Date(n.createdAt).toLocaleString("vi-VN")}</span>
                 </div>
               ))}
             </div>

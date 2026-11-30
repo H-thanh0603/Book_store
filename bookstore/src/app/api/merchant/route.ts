@@ -3,7 +3,7 @@
 // staged change the human applies via existing APIs; the model never mutates.
 
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth";
+import { requireOrgActive } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { apiError } from "@/lib/api";
 import { redactPii } from "@/lib/fencing";
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   const startedAt = Date.now();
   const finish = (status: number) => observeRequest("/api/merchant", "POST", status, Date.now() - startedAt);
   try {
-    const auth = await requireAuth();
+    const auth = await requireOrgActive();
 
     const body = (await req.json().catch(() => null)) as {
       skill?: string;

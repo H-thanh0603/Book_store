@@ -49,7 +49,7 @@ type AuthUser = {
 const NAV_PERMISSION: Record<string, string> = {
   "/pos": "pos.sell",
   "/orders": "pos.sell",
-  "/invoices": "invoices.view",
+  "/invoices": "invoices.read",
   "/products": "product.view",
   "/categories": "product.view",
   "/reviews": "product.view",
@@ -61,17 +61,17 @@ const NAV_PERMISSION: Record<string, string> = {
   "/purchase-orders": "purchase.create",
   "/suppliers": "purchase.create",
   "/transfers": "inventory.manage",
-  "/stores": "admin.stores",
+  "/stores": "admin.config",
   "/customers": "customer.view",
   "/promotions": "promotion.view",
-  "/gift-cards": "giftcard.view",
+  "/gift-cards": "gift_cards:read",
   "/dashboard": "reports.store.view",
   "/actions": "reports.store.view",
   "/approvals": "promotion.manage",
   "/reports": "reports.store.view",
   "/team": "admin.users",
-  "/audit-logs": "audit.view",
-  "/settings/payments": "payments.refund",
+  "/audit-logs": "admin.users",
+  "/settings/payments": "settings.read",
 };
 
 type NavGroup = {

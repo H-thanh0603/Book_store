@@ -169,7 +169,7 @@ export default function QuickViewModal({
               {recos.map((r) => (
                 <li key={r.id} className="text-xs text-slate-600 flex items-center justify-between gap-2 rounded-xl bg-white border border-[#ede5d8] px-3 py-2">
                   <span className="truncate">{r.name}</span>
-                  <span className="shrink-0 text-[11px] text-slate-400">
+                  <span className="shrink-0 text-[11px] text-slate-600">
                     {r.reason === "frequently_bought_together" ? "mua cùng" : r.reason === "similar_content" ? "tương tự" : "cùng thể loại"}
                   </span>
                 </li>

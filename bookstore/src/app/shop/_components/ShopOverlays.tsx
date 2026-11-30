@@ -101,7 +101,7 @@ export function WishlistDrawer({
                     >
                       {variant?.available ? "+ Thêm vào giỏ" : "Hết hàng"}
                     </button>
-                    <button onClick={() => onToggleFavorite(id)} className="text-slate-400 hover:text-[#8c2d19] text-xs p-1 cursor-pointer">
+                    <button onClick={() => onToggleFavorite(id)} className="text-slate-600 hover:text-[#8c2d19] text-xs p-1 cursor-pointer">
                       Bỏ lưu
                     </button>
                   </div>
@@ -111,10 +111,10 @@ export function WishlistDrawer({
           })}
 
           {wishlist.length === 0 && (
-            <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 py-16 space-y-3">
+            <div className="h-full flex flex-col items-center justify-center text-center text-slate-600 py-16 space-y-3">
               <Heart className="w-12 h-12 opacity-30 text-[#8c2d19]" />
               <p className="text-sm font-bold text-slate-700">Tủ sách cá nhân đang trống</p>
-              <p className="text-xs text-slate-400">Bấm biểu tượng trái tim trên sản phẩm để lưu lại xem sau nhé!</p>
+              <p className="text-xs text-slate-600">Bấm biểu tượng trái tim trên sản phẩm để lưu lại xem sau nhé!</p>
             </div>
           )}
         </div>
@@ -253,7 +253,7 @@ export function CartDrawer({
                   <button
                     onClick={() => onRemoveLine(line.variantId)}
                     aria-label={`Xóa ${line.name} khỏi giỏ`}
-                    className="w-8 h-8 touch-44 flex items-center justify-center text-slate-400 hover:text-[#8c2d19] transition-colors cursor-pointer"
+                    className="w-8 h-8 touch-44 flex items-center justify-center text-slate-600 hover:text-[#8c2d19] transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -270,10 +270,10 @@ export function CartDrawer({
           ))}
 
           {cart.length === 0 && (
-            <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 py-16 space-y-3">
+            <div className="h-full flex flex-col items-center justify-center text-center text-slate-600 py-16 space-y-3">
               <ShoppingBag className="w-12 h-12 opacity-30 text-[#8c2d19]" />
               <p className="text-sm font-bold text-slate-700">Giỏ hàng của bạn đang trống</p>
-              <p className="text-xs text-slate-400">Hãy thêm những cuốn sách hay vào giỏ nhé!</p>
+              <p className="text-xs text-slate-600">Hãy thêm những cuốn sách hay vào giỏ nhé!</p>
               <button onClick={onClose} className="px-4 py-2 rounded-xl bg-[#faf4ea] text-[#8c2d19] text-xs font-bold hover:bg-[#ede5d8] cursor-pointer border border-[#e8dac5]">
                 Duyệt kho hàng
               </button>
@@ -299,7 +299,7 @@ export function CartDrawer({
                 </span>
               </div>
               {shipEstimate && !shipEstimate.freeShip && (
-                <p className="text-[11px] text-slate-400">Phí chính xác theo địa chỉ ở bước thanh toán.</p>
+                <p className="text-[11px] text-slate-600">Phí chính xác theo địa chỉ ở bước thanh toán.</p>
               )}
             </div>
             <div className="flex items-center justify-between">

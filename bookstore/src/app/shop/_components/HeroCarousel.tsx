@@ -126,12 +126,12 @@ export default function HeroCarousel({
                   </div>
                   <div>
                     <div className="leading-none text-[11px]">Freeship 250K</div>
-                    <small className="text-[11px] text-slate-400 font-normal">Giao hỏa tốc 2H</small>
+                    <small className="text-[11px] text-slate-600 font-normal">Giao hỏa tốc 2H</small>
                   </div>
                 </div>
 
                 {/* Floating Micro Badge 2 — static; no looping bounce */}
-                <div className="absolute -top-4 -right-4 bg-[#d97706] text-white px-3 py-1.5 rounded-2xl shadow-xl font-black text-xs flex items-center gap-1.5">
+                <div className="absolute -top-4 -right-4 bg-[#9a3412] text-white px-3 py-1.5 rounded-2xl shadow-xl font-black text-xs flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>TUYỂN TẬP 2026</span>
                 </div>

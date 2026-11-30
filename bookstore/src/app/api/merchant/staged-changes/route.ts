@@ -2,7 +2,7 @@
 // GET: list (perm: any staged kind's read — reports.store.view minimum).
 // POST: propose a staged write (per-kind permission; model proposes PENDING).
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth";
+import { requireOrgActive, requirePermission } from "@/lib/auth";
 import { apiError, ok } from "@/lib/api";
 import { observeRequest } from "@/lib/metrics";
 import { listStagedChanges, proposeStagedChange } from "@/lib/staged-changes";
@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   const startedAt = Date.now();
   const finish = (status: number) => observeRequest("/api/merchant/staged-changes", "GET", status, Date.now() - startedAt);
   try {
-    const auth = await requireAuth();
+    const auth = await requirePermission("reports.store.view");
     // Scoped review list: never "the oldest org" (cross-tenant targeting).
     const orgId = requireOrgId(auth);
     const status = req.nextUrl.searchParams.get("status") ?? undefined;
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   const startedAt = Date.now();
   const finish = (status: number) => observeRequest("/api/merchant/staged-changes", "POST", status, Date.now() - startedAt);
   try {
-    const auth = await requireAuth();
+    const auth = await requireOrgActive();
     const orgId = requireOrgId(auth);
     const body = (await req.json().catch(() => null)) as {
       kind?: string; title?: string; payload?: Record<string, unknown>;

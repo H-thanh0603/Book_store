@@ -14,6 +14,8 @@ import {
   Boxes,
   Truck,
   Sparkles,
+  CheckCircle2,
+  Circle,
 } from "lucide-react";
 import { csrfHeaders } from "@/lib/csrf-client";
 
@@ -24,6 +26,13 @@ type Dash = {
   customers: number;
   lowStock: { sku: string; name: string; loc: string; available: number }[];
   topProducts: { name: string; units: number; revenue: string }[];
+  setup?: {
+    products: number;
+    stockedVariants: number;
+    posTerminals: number;
+    staff: number;
+    sales: number;
+  };
 };
 
 export default function DashboardPage() {
@@ -83,6 +92,41 @@ export default function DashboardPage() {
     ? Math.max(...d.topProducts.map((p) => Number(p.units) || 1))
     : 1;
 
+  const setupSteps = d?.setup
+    ? [
+        {
+          key: "catalog",
+          title: "Tạo sản phẩm đầu tiên",
+          detail: "Catalog là điều kiện để nhập kho, bán POS và hiển thị storefront.",
+          href: "/products",
+          complete: d.setup.products > 0,
+        },
+        {
+          key: "stock",
+          title: "Nhập tồn kho đầu kỳ",
+          detail: "POS chỉ bán được khi ít nhất một biến thể có tồn khả dụng.",
+          href: "/inventory",
+          complete: d.setup.stockedVariants > 0,
+        },
+        {
+          key: "first-sale",
+          title: "Ghi nhận đơn đầu tiên",
+          detail: "Mở ca POS và hoàn tất một giao dịch thật để kích hoạt báo cáo.",
+          href: "/pos",
+          complete: d.setup.sales > 0,
+        },
+        {
+          key: "team",
+          title: "Mời nhân viên đầu tiên",
+          detail: "Tách quyền thu ngân, kho và kế toán thay vì dùng chung owner.",
+          href: "/team",
+          complete: d.setup.staff > 1,
+        },
+      ]
+    : [];
+  const setupDone = setupSteps.filter((step) => step.complete).length;
+  const setupComplete = setupSteps.length > 0 && setupDone === setupSteps.length;
+
   return (
     <main className="min-h-screen bg-[#faf7f2] pb-16">
       <Nav />
@@ -132,6 +176,53 @@ export default function DashboardPage() {
             </Link>
           </div>
         </div>
+
+        {d?.setup && !setupComplete && (
+          <section aria-labelledby="setup-progress-title" className="bg-white rounded-2xl border border-[#8c2d19]/20 p-6 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8c2d19]">Kích hoạt cửa hàng</p>
+                <h2 id="setup-progress-title" className="text-lg font-bold text-[#1c1917] mt-1">
+                  Hoàn tất {setupDone}/{setupSteps.length} bước để bắt đầu bán hàng
+                </h2>
+                <p className="text-xs text-[#574431] mt-1">
+                  Tenant mới đã có chi nhánh, kho và terminal POS mặc định — bốn bước còn lại là dữ liệu vận hành thật.
+                </p>
+              </div>
+              <div className="min-w-36">
+                <div className="h-2 rounded-full bg-[#faf4ea] overflow-hidden" aria-hidden="true">
+                  <div className="h-full bg-[#8c2d19] transition-all" style={{ width: `${(setupDone / setupSteps.length) * 100}%` }} />
+                </div>
+                <p className="text-[11px] text-[#574431] mt-1 text-right">{Math.round((setupDone / setupSteps.length) * 100)}%</p>
+              </div>
+            </div>
+            <ol className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+              {setupSteps.map((step, index) => (
+                <li key={step.key}>
+                  <Link
+                    href={step.href}
+                    className={`block h-full rounded-xl border p-4 transition-colors ${
+                      step.complete
+                        ? "border-[#14532d]/20 bg-[#14532d]/5"
+                        : "border-[#ede5d8] bg-[#faf4ea]/50 hover:border-[#8c2d19]/40 hover:bg-[#faf4ea]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      {step.complete ? (
+                        <CheckCircle2 className="w-4 h-4 text-[#14532d]" aria-hidden="true" />
+                      ) : (
+                        <Circle className="w-4 h-4 text-[#8c2d19]" aria-hidden="true" />
+                      )}
+                      <span className="text-[11px] font-bold text-[#574431]">Bước {index + 1}</span>
+                    </div>
+                    <h3 className="text-sm font-bold text-[#1c1917] mt-2">{step.title}</h3>
+                    <p className="text-xs text-[#574431] mt-1 leading-relaxed">{step.detail}</p>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
 
         {err && (
           <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">

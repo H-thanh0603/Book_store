@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireCustomerAuth } from "@/lib/customer-auth";
+import { checkCustomerPassword, destroyCustomerSession, requireCustomerAuth } from "@/lib/customer-auth";
+import { deleteCustomerData } from "@/lib/customer-privacy";
 import { apiError, fail, ok } from "@/lib/api";
 
 /** The signed-in shopper's loyalty balance; never accepts a customer id. */
@@ -61,6 +62,25 @@ export async function PATCH(req: NextRequest) {
       select: { birthday: true },
     });
     return ok({ birthday: customer.birthday ? customer.birthday.toISOString().slice(0, 10) : null });
+  } catch (error) {
+    return apiError(error);
+  }
+}
+
+/** DELETE { password } — irreversible self-service erasure. Financial rows are
+ *  retained as law requires, but direct identifiers and behavioral/free-text
+ *  data are pseudonymized/deleted in one transaction (lib/customer-privacy). */
+export async function DELETE(req: NextRequest) {
+  try {
+    const auth = await requireCustomerAuth();
+    const body = await req.json().catch(() => ({}));
+    const password = typeof body?.password === "string" ? body.password : "";
+    if (!password) fail(400, "VALIDATION", "current password required");
+    if (!(await checkCustomerPassword(auth.customerId, password)))
+      fail(403, "FORBIDDEN", "Mật khẩu không đúng");
+    const result = await deleteCustomerData(auth.customerId);
+    await destroyCustomerSession();
+    return ok({ deleted: true, ...result });
   } catch (error) {
     return apiError(error);
   }

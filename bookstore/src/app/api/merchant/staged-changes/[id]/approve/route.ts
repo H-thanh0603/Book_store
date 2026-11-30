@@ -2,7 +2,7 @@
 // code as the manual flow, records APPLIED/FAILED + audit. Only one reviewer
 // ever wins a row — double submits get "already reviewed".
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/auth";
+import { requireOrgActive } from "@/lib/auth";
 import { apiError, ok } from "@/lib/api";
 import { observeRequest } from "@/lib/metrics";
 import { reviewStagedChange } from "@/lib/staged-changes";
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const finish = (status: number) => observeRequest("/api/merchant/staged-changes/[id]/approve", "POST", status, Date.now() - startedAt);
   try {
     const { id } = await params;
-    const auth = await requireAuth();
+    const auth = await requireOrgActive();
     // Scope the claim to the caller's org (never "the oldest org").
     const orgId = requireOrgId(auth);
     const body = (await req.json().catch(() => null)) as { note?: string } | null;

@@ -12,6 +12,7 @@ export type ConfirmRequest = {
     defaultValue?: string;
     placeholder?: string;
     required?: boolean;
+    type?: string;
   };
 };
 
@@ -116,6 +117,7 @@ export default function ConfirmDialog({
             </label>
             <input
               id={inputId}
+              type={request.input.type ?? "text"}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               placeholder={request.input.placeholder}

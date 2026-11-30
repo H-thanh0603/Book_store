@@ -13,6 +13,17 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-explicit-any": "off",
     },
   },
+  // Accessibility static ratchet. eslint-config-next registers jsx-a11y;
+  // enforce the objective label rule first on the auth surfaces already fixed.
+  // Expanding this rule across the admin is a separate baseline-remediation
+  // task because it currently reports a large inherited backlog.
+  {
+    files: ["src/app/login/page.tsx", "src/app/signup/**/*.tsx"],
+    rules: {
+      "jsx-a11y/label-has-associated-control": ["error", { assert: "either", depth: 3 }],
+      "jsx-a11y/no-redundant-roles": "error",
+    },
+  },
   // Layer boundaries (monolith equivalent of twentyhq/twenty's package split:
   // twenty-ui / twenty-server / twenty-shared). The rules pin the boundaries
   // that already hold today:
