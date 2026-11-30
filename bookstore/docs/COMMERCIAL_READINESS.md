@@ -21,7 +21,7 @@ Cập nhật: 2026-11-30. Tài liệu này ghi lại các thay đổi đã tri�
 
 ### Privacy và customer data rights
 
-- `src/lib/customer-privacy.ts` cung cấp export JSON và xóa/ẩn danh customer.
+- `src/lib/customer-privacy.ts` cung cấp export JSON và xóa/ẩn danh customer, bao gồm cả transcript AI đã liên kết với customer sau migration `20261130000000_agent_chat_customer`.
 - `DELETE /api/storefront/account` yêu cầu mật khẩu hiện tại, chặn xóa khi còn đơn/đổi trả đang xử lý, thu hồi session, xóa dữ liệu behavioral/free-text và pseudonymize định danh trên shipment/customer.
 - `GET /api/storefront/account/export` trả attachment JSON chỉ cho customer đang đăng nhập.
 - UI tài khoản có export và confirm dialog accessible, yêu cầu nhập mật khẩu trước khi xóa.
@@ -50,6 +50,7 @@ Cập nhật: 2026-11-30. Tài liệu này ghi lại các thay đổi đã tri�
 | `npm test` | PASS — 80 files / 507 tests |
 | `npm run test:unit` | PASS — 72 files / 484 tests (subset lib) |
 | `npm run test:integration` | PASS — 3 DB-backed scripts/tests |
+| `npm run knip` | PASS |
 | `npx playwright test e2e/accessibility.spec.ts` | PASS — 4/4 scans |
 | `npm run build` | PASS |
 | npm audit production high+ | PASS — 0 vulnerabilities |
@@ -96,9 +97,10 @@ Lưu ý: tenant smoke `signup-verify-20261130@example.com` còn nằm trong data
 3. Benchmark trước/sau cho catalog/search/checkout/POS; chỉ claim bằng số liệu.
 4. OpenAPI contract scoped cho public agent/storefront/webhook APIs; MCP Inspector smoke; promptfoo eval cho concierge/merchant agent.
 5. Mailpit E2E cho reset/verify email; sandbox VNPay/e-invoice/shipping; restore drill trên môi trường staging.
-6. Hoàn thiện `docs/HANDOVER.md` với secrets ownership, domain, backup/SMTP/payment/e-invoice thật.
-7. Luật sư/chuyên gia compliance rà soát privacy/terms, thời hạn retention và mẫu hóa đơn/thuế.
-8. Dọn tenant smoke trong DB local nếu chủ dự án xác nhận xóa.
+6. Đánh giá migration/backfill riêng cho AI transcript legacy chưa thể gán customer; hiện các row anonymous/legacy chỉ xóa theo retention job.
+7. Hoàn thiện `docs/HANDOVER.md` với secrets ownership, domain, backup/SMTP/payment/e-invoice thật.
+8. Luật sư/chuyên gia compliance rà soát privacy/terms, thời hạn retention và mẫu hóa đơn/thuế.
+9. Dọn tenant smoke trong DB local nếu chủ dự án xác nhận xóa.
 
 ## 5. Nghiên cứu công cụ bên ngoài
 

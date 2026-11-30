@@ -394,6 +394,38 @@ export async function POST(req: NextRequest) {
     const orgId = await storefrontOrgId().catch(() => null);
     let chatId = typeof body?.chatId === "string" ? body.chatId.trim().slice(0, 64) : "";
     if (!/^[A-Za-z0-9-]{8,64}$/.test(chatId)) chatId = randomUUID();
+    // Transcript ownership is independent of whether memory/checkout tools
+    // are enabled: a signed-in member's AI conversation is still personal data
+    // and must be exportable/erasable. Validate the session customer against
+    // this storefront org rather than trusting body-supplied identity.
+    let privacyCustomerId: string | null = null;
+    if (orgId) {
+      try {
+        const session = await getCustomerAuth();
+        if (session) {
+          const row = await prismaRead.customer.findFirst({
+            where: { id: session.customerId, orgId },
+            select: { id: true },
+          });
+          privacyCustomerId = row?.id ?? null;
+        }
+      } catch {
+        privacyCustomerId = null;
+      }
+    }
+    if (orgId) {
+      try {
+        const owner = await prismaRead.agentChatTurn.findFirst({
+          where: { orgId, chatId, customerId: { not: null } },
+          select: { customerId: true },
+        });
+        // Once a transcript is claimed by a member it stops being a bare
+        // chatId-capability: another browser/session cannot resume or read it.
+        if (owner && owner.customerId !== privacyCustomerId) chatId = randomUUID();
+      } catch {
+        // ownership check is best-effort; normal history fallback below applies
+      }
+    }
     let storedTurns: { role: string; content: string }[] = [];
     if (orgId) {
       try {
@@ -654,8 +686,15 @@ export async function POST(req: NextRequest) {
         // args may carry customer PII like phone/coupon).
         if (toolTrace && toolTrace.length > 0)
           rows.push({ role: "tools", content: JSON.stringify(toolTrace).slice(0, 2000) });
+        const customerId = privacyCustomerId;
+        if (customerId) {
+          await prismaWrite.agentChatTurn.updateMany({
+            where: { orgId, chatId, customerId: null },
+            data: { customerId },
+          });
+        }
         await prismaWrite.agentChatTurn.createMany({
-          data: rows.map((r) => ({ orgId, chatId, ...r })),
+          data: rows.map((r) => ({ orgId, customerId, chatId, ...r })),
         });
       } catch {
         // best-effort

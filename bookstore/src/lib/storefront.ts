@@ -51,7 +51,7 @@ export type CatalogSort = "name" | "price_asc" | "price_desc" | "newest";
 const CATALOG_SORTS: CatalogSort[] = ["name", "price_asc", "price_desc", "newest"];
 
 /** Validate + normalize catalog filter params. Fail closed (400) on junk. */
-export function normalizeCatalogInput(input: {
+function normalizeCatalogInput(input: {
   q?: string | null;
   categoryId?: string | null;
   brandId?: string | null;

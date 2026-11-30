@@ -286,7 +286,7 @@ export async function audit(
   else await prisma.auditLog.create({ data });
 }
 
-export async function requireAuth(): Promise<AuthContext> {
+async function requireAuth(): Promise<AuthContext> {
   const auth = await getAuth();
   if (!auth) throw Object.assign(new Error("Unauthorized"), { status: 401 });
   return auth;

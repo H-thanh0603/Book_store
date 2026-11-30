@@ -36,7 +36,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requirePermission("inventory.manage");
+    const auth = await requirePermission("inventory.transfer");
     const { id } = await params;
     const body = await req.json().catch(() => ({}));
     const { action, items: receiveItems } = body;

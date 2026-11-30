@@ -293,7 +293,7 @@ function AccountInner() {
         <ConfirmDialog
           request={confirmingDelete ? {
             title: "Xóa / ẩn danh tài khoản?",
-            body: "Hành động này không thể hoàn tác. Phiên đăng nhập, giỏ hàng, wishlist, hội thoại hỗ trợ, dữ liệu AI và thông báo sẽ bị xóa; danh tính trên đơn hàng sẽ được ẩn danh. Chứng từ thuế/kế toán bắt buộc được giữ theo pháp luật.",
+            body: "Hành động này không thể hoàn tác. Phiên đăng nhập, giỏ hàng, wishlist, hội thoại hỗ trợ, dữ liệu AI đã liên kết tài khoản và thông báo sẽ bị xóa; danh tính trên đơn hàng sẽ được ẩn danh. Chứng từ thuế/kế toán bắt buộc được giữ theo pháp luật.",
             confirmLabel: "Xóa vĩnh viễn",
             danger: true,
             input: { label: "Nhập mật khẩu hiện tại để xác nhận", required: true, type: "password" },

@@ -5,7 +5,8 @@
     "scripts/tests/*.ts",
     "scripts/ops/*.ts",
     "src/**/*.test.{ts,tsx}",
-    "e2e/**/*.{ts,tsx}"
+    "e2e/**/*.{ts,tsx}",
+    "src/instrumentation-node.ts"
   ],
   "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{ts,tsx}"],
   "ignoreDependencies": [

@@ -381,12 +381,15 @@ model AgentChatTurn {
   id          String   @id @default(uuid())
   orgId       String
   org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
   chatId      String
   role        String   // user | assistant
   content     String   @db.Text
   createdAt   DateTime @default(now())
   @@index([chatId, createdAt])
   @@index([orgId, createdAt])
+  @@index([customerId, createdAt])
 }
 // Merchant-agent staged changes: every AI-proposed write waits here until a
 // human approves it on the approval surface. The model proposes (PENDING);
@@ -910,6 +913,7 @@ model Customer {
   stockAlerts StockAlert[]
   shopperNotifications ShopperNotification[]
   agentFeedback AgentFeedback[]
+  agentChatTurns AgentChatTurn[]
 
   @@unique([orgId, phone])
   @@unique([orgId, email])

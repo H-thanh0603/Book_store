@@ -217,26 +217,24 @@ describe('checkoutStorefrontOrder', () => {
 describe('listStorefrontProducts single-flight', () => {
   it('coalesces concurrent cache misses into one DB fetch', async () => {
     vi.resetModules()
-    const mockRead = vi.hoisted(() => {
-      const state = { fetches: 0 }
-      const storeRow = { id: 'store-1' }
-      return {
-        state,
-        prismaRead: {
-          store: { findFirst: vi.fn(async () => storeRow), findMany: vi.fn(async () => [storeRow]) },
-          product: {
-            findMany: vi.fn(async () => {
-              state.fetches += 1
-              await new Promise((r) => setTimeout(r, 30)) // slow query window
-              return []
-            }),
-          },
-          category: { findMany: vi.fn(async () => []) },
-          $queryRaw: vi.fn(async () => [{ id: "v1" }]),
-          $transaction: vi.fn(),
+    const state = { fetches: 0 }
+    const storeRow = { id: 'store-1' }
+    const mockRead = {
+      state,
+      prismaRead: {
+        store: { findFirst: vi.fn(async () => storeRow), findMany: vi.fn(async () => [storeRow]) },
+        product: {
+          findMany: vi.fn(async () => {
+            state.fetches += 1
+            await new Promise((r) => setTimeout(r, 30)) // slow query window
+            return []
+          }),
         },
-      }
-    })
+        category: { findMany: vi.fn(async () => []) },
+        $queryRaw: vi.fn(async () => [{ id: "v1" }]),
+        $transaction: vi.fn(),
+      },
+    }
     vi.doMock('./db', () => ({
       prisma: { order: { findFirst: vi.fn() } },
       prismaRead: mockRead.prismaRead,

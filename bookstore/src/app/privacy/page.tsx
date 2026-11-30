@@ -58,7 +58,7 @@ export default function PrivacyPage() {
               <li>Dữ liệu tài khoản được giữ cho đến khi bạn yêu cầu xóa/ẩn danh hoặc tài khoản không còn cần cho dịch vụ.</li>
               <li>Đơn hàng, hóa đơn điện tử, chứng từ thanh toán và dữ liệu kế toán được giữ theo thời hạn pháp luật hiện hành.</li>
               <li>Nhật ký bảo mật/kỹ thuật được giữ trong thời gian ngắn cần thiết để điều tra sự cố và lạm dụng.</li>
-              <li>Dữ liệu AI/hỗ trợ không còn cần thiết sẽ bị xóa khi tài khoản được ẩn danh, trừ phần phải giữ theo nghĩa vụ pháp lý.</li>
+              <li>Dữ liệu AI/hỗ trợ đã liên kết với tài khoản sẽ bị xóa khi tài khoản được ẩn danh. Hội thoại khách vãng lai chưa liên kết tài khoản hoặc dữ liệu legacy chưa thể gán chủ sở hữu được xóa theo chu kỳ retention kỹ thuật, trừ phần phải giữ theo nghĩa vụ pháp lý.</li>
             </ul>
           </Section>
 

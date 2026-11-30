@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requirePermission, hashPassword, audit } from "@/lib/auth";
 import { assertWithinPlanLimits } from "@/lib/plan-limits";
 import { apiError, fail, reqStr } from "@/lib/api";
+import { INVITABLE_ROLE_NAMES } from "@/lib/permissions";
 
 // POST /api/team/invite { email, password, role, storeId? } — R2: add staff
 // to the caller's org. Requires admin.users (owner/admin). Guards:
@@ -13,15 +14,7 @@ import { apiError, fail, reqStr } from "@/lib/api";
 //  - storeId, when given, must belong to the caller's org;
 //  - email is globally unique (schema) — inviting an existing account 409s
 //    instead of hijacking it.
-const INVITABLE_ROLES = [
-  "cashier",
-  "sales",
-  "warehouse",
-  "store_manager",
-  "purchasing",
-  "accountant",
-  "marketing",
-] as const;
+const INVITABLE_ROLES = INVITABLE_ROLE_NAMES;
 
 export async function POST(req: NextRequest) {
   try {

@@ -108,6 +108,10 @@ export async function exportCustomerData(customerId: string) {
         orderBy: { createdAt: "desc" },
         select: { rating: true, agent: true, modelId: true, turnText: true, note: true, createdAt: true },
       },
+      agentChatTurns: {
+        orderBy: { createdAt: "asc" },
+        select: { chatId: true, role: true, content: true, createdAt: true },
+      },
     },
   });
   if (!customer) fail(404, "NOT_FOUND", "Customer not found");
@@ -134,6 +138,7 @@ export async function exportCustomerData(customerId: string) {
     stockAlerts: customer.stockAlerts,
     shopperNotifications: customer.shopperNotifications,
     agentFeedback: customer.agentFeedback,
+    agentChatTurns: customer.agentChatTurns,
     retentionNotice:
       "Đơn hàng, hóa đơn thuế và chứng từ kế toán được giữ theo thời hạn pháp luật; hồ sơ định danh trực tiếp được ẩn danh khi xóa tài khoản.",
   };
@@ -172,6 +177,7 @@ export async function deleteCustomerData(customerId: string) {
     await tx.supportConversation.deleteMany({ where: { customerId } });
     await tx.productReview.deleteMany({ where: { customerId } });
     await tx.agentFeedback.deleteMany({ where: { customerId } });
+    await tx.agentChatTurn.deleteMany({ where: { customerId } });
     await tx.customerMemory.deleteMany({
       where: { OR: [{ customerId }, { orgId: customer.orgId, phone: customer.phone }] },
     });
@@ -197,7 +203,9 @@ export async function deleteCustomerData(customerId: string) {
       },
     });
     await tx.wishlistItem.deleteMany({ where: { customerId } });
-    await tx.promotionRedemption.deleteMany({ where: { customerId } });
+    // PromotionRedemption stays attached to the pseudonymized customer row:
+    // it contains no independent direct identifier and is the anti-abuse
+    // record preventing a re-registered identity from reusing one-time promos.
     await tx.loyaltyTransaction.deleteMany({ where: { account: { customerId } } });
     await tx.loyaltyAccount.deleteMany({ where: { customerId } });
     await tx.customerSession.deleteMany({ where: { customerId } });

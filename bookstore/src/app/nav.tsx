@@ -60,7 +60,7 @@ const NAV_PERMISSION: Record<string, string> = {
   "/inventory/suggestions": "reports.store.view",
   "/purchase-orders": "purchase.create",
   "/suppliers": "purchase.create",
-  "/transfers": "inventory.manage",
+  "/transfers": "inventory.transfer",
   "/stores": "admin.config",
   "/customers": "customer.view",
   "/promotions": "promotion.view",

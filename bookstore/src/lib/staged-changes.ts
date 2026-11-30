@@ -17,8 +17,7 @@ import { applySuggestionDecision } from "./replenishment";
 export const STAGED_KINDS = ["promotion.create", "product.patch", "suggestion.accept"] as const;
 export type StagedKind = (typeof STAGED_KINDS)[number];
 
-export const STAGED_STATUS = ["PENDING", "APPROVED", "APPLIED", "REJECTED", "FAILED"] as const;
-export type StagedStatus = (typeof STAGED_STATUS)[number];
+export type StagedStatus = "PENDING" | "APPROVED" | "APPLIED" | "REJECTED" | "FAILED";
 
 /** Permission required to PROPOSE and to REVIEW each kind. */
 export const STAGED_PERMISSION: Record<StagedKind, string> = {

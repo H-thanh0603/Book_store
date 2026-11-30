@@ -42,7 +42,7 @@ const ACQUIRE_LUA = `
   end
   return 0`;
 
-export const checkoutBusyError = () =>
+const checkoutBusyError = () =>
   Object.assign(new Error("Hệ thống thanh toán đang quá tải, vui lòng thử lại"), {
     status: 409, code: "RATE_LIMITED", retryAfter: RETRY_AFTER_SEC,
   });
