@@ -8,20 +8,16 @@
 // whole (short) conversation each turn; add server sessions if chats grow.
 
 import { NextRequest, NextResponse } from "next/server";
-import { getStorefrontBackend, isUnavailable, storefrontSwitches, type CheckoutCard } from "@/lib/commerce";
-import { quoteStorefrontOrder } from "@/lib/storefront";
+import { storefrontSwitches, type CheckoutCard } from "@/lib/commerce";
 import {
   getMemories,
-  rememberPreference,
   renderMemoryBlock,
   type MemorySubject,
 } from "@/lib/customer-memory";
 import { prismaRead, prisma as prismaWrite } from "@/lib/db";
 import { getCustomerAuth } from "@/lib/customer-auth";
-import { fenceUntrusted, fenceToolResult } from "@/lib/fencing";
 import { normalizePlan, renderPlanBlock, type PlanStep } from "@/lib/agent-plan";
 import { randomUUID } from "crypto";
-import { saveServerCart } from "@/lib/server-cart";
 import { callLlm, llmConfigured, llmModelId, type LlmMessage } from "@/lib/llm";
 import { checkoutGated, intentRouterModel, routeIntent, type IntentRoute } from "@/lib/intent-router";
 import { enforceRateLimit, clientIp } from "@/lib/rate-limit";
@@ -29,6 +25,13 @@ import { agentRateLimit, finishAgentCall, type ResolvedAgentKey } from "@/lib/ag
 import { apiError } from "@/lib/api";
 import { parseJsonBody } from "@/lib/validation";
 import { conciergeRequestSchema } from "@/lib/boundary-schemas";
+import {
+  CONCIERGE_TOOL_DEFINITIONS,
+  executeConciergeTool,
+  type CatalogItem,
+  type ComboPlan,
+  type ComparedRow,
+} from "@/lib/concierge-tools";
 import { observeRequest } from "@/lib/metrics";
 
 // Global daily spend cap — per-IP limits can't stop a distributed botnet
@@ -39,205 +42,6 @@ const DAILY_LIMIT = Number(process.env.DEEPSEEK_DAILY_LIMIT) || 2000;
 function conciergeConfigured() {
   return llmConfigured();
 }
-// Tool contract: search the real catalog only. The model must ground every
-// product it mentions in tool results — never from its own knowledge.
-const SEARCH_TOOL = {
-  type: "function" as const,
-  function: {
-    name: "search_products",
-    description:
-      "Tìm kiếm sản phẩm trong catalogue nhà sách (sách, đồ chơi, văn phòng phẩm, quà tặng). " +
-      "Trả về sản phẩm thật đang bán kèm giá và tồn kho. Luôn dùng tool này trước khi giới thiệu bất kỳ sản phẩm nào. " +
-      "Dùng từ khóa ngắn theo tên sản phẩm/tác giả/thể loại, ví dụ 'trinh thám', 'murakami', 'balo'.",
-    parameters: {
-      type: "object",
-      properties: {
-        query: { type: "string", description: "Từ khóa tìm kiếm tiếng Việt" },
-      },
-      required: ["query"],
-    },
-  },
-};
-
-// Low-risk write: validated server-side (allowlisted keys, length caps, no
-// secrets) and scoped to the host-provided identity. Lets the assistant
-// remember what the shopper tells it across turns.
-const REMEMBER_TOOL = {
-  type: "function" as const,
-  function: {
-    name: "remember_preference",
-    description:
-      "Lưu điều khách vừa cho biết (thể loại/tác giả/ngân sách/người nhận/dịp/định dạng/ngôn ngữ). Chỉ gọi khi khách nói rõ sở thích. Không lưu tên, SĐT, địa chỉ, số thẻ.",
-    parameters: {
-      type: "object",
-      properties: {
-        key: { type: "string", description: "Một trong: genre, author, budget, recipient, occasion, format, language" },
-        value: { type: "string", description: "Giá trị cần nhớ, ngắn gọn" },
-      },
-      required: ["key", "value"],
-    },
-  },
-};
-
-// Read-only checkout card: validates through the same quote engine the human
-// checkout runs, then renders the cart for the HOST to complete. The agent
-// never creates an order — the shopper presses Thanh toán on checkoutUrl.
-const PREPARE_CHECKOUT_TOOL = {
-  type: "function" as const,
-  function: {
-    name: "prepare_checkout",
-    description:
-      "Chuẩn bị giỏ hàng để khách thanh toán: kiểm tra tồn kho/giá/coupon và trả về checkoutUrl. Chỉ gọi khi khách CHỐT mua (đã rõ món + số lượng + chi nhánh). Không bao giờ tự tạo đơn.",
-    parameters: {
-      type: "object",
-      properties: {
-        storeId: { type: "string", description: "ID chi nhánh khách chọn" },
-        items: {
-          type: "object",
-          description: "Danh sách {variantId: số lượng}",
-          additionalProperties: { type: "number" },
-        },
-        couponCode: { type: "string", description: "Mã giảm giá (tùy chọn)" },
-      },
-      required: ["storeId", "items"],
-    },
-  },
-};
-
-// Two-way cart: the agent adds/removes lines on the SAME server cart the
-// shop syncs with. Staged by name but instant by effect — the shopper still
-// presses Thanh toán; the agent never checks out.
-const SYNC_CART_TOOL = {
-  type: "function" as const,
-  function: {
-    name: "sync_cart",
-    description:
-      "Cập nhật giỏ hàng của khách (cộng/thêm bớt món). Gọi khi khách yêu cầu thêm/bớt hàng TRƯỚC khi chốt đơn. Không tự thanh toán.",
-    parameters: {
-      type: "object",
-      properties: {
-        items: {
-          type: "object",
-          description: "Toàn bộ giỏ sau cập nhật: {variantId: số lượng}",
-          additionalProperties: { type: "number" },
-        },
-      },
-      required: ["items"],
-    },
-  },
-};
-
-// Back-in-stock subscription: registers a PENDING StockAlert the worker
-// fulfils when inventory returns. Read-only wrt orders — pure subscription.
-const WATCH_STOCK_TOOL = {
-  type: "function" as const,
-  function: {
-    name: "watch_stock",
-    description:
-      "Đăng ký nhận thông báo khi món hàng hết hàng có hàng trở lại. Gọi khi khách muốn món hiện chưa có. Chỉ dùng variantId từ kết quả search.",
-    parameters: {
-      type: "object",
-      properties: {
-        variantId: { type: "string", description: "ID phiên bản sản phẩm từ kết quả search" },
-      },
-      required: ["variantId"],
-    },
-  },
-};
-
-// Multi-step plan builder: greedy budget-fit combo over REAL catalog rows,
-// totals validated by the same quote engine. Model narrates the result.
-const PLAN_COMBO_TOOL = {
-  type: "function" as const,
-  function: {
-    name: "plan_combo",
-    description:
-      "Lập combo/danh sách mua theo ngân sách từ catalogue thật (VD: 'combo quà dưới 500k gồm sách + bút + gấu'). Trả về từng món kèm tổng đã kiểm tra. Dùng khi khách cần combo/danh sách nhiều món theo ngân sách.",
-    parameters: {
-      type: "object",
-      properties: {
-        budget: { type: "number", description: "Ngân sách tối đa (VND)" },
-        queries: {
-          type: "array",
-          items: { type: "string" },
-          description: "1-4 nhóm hàng cần có trong combo, mỗi mục 1 từ khóa tìm (VD: ['sách thiếu nhi', 'bút', 'đồ chơi'])",
-        },
-      },
-      required: ["budget", "queries"],
-    },
-  },
-};
-
-// Side-by-side comparison over REAL catalog rows: the model passes 2-4
-// variantIds (from search results) and gets back price/stock/category per
-// item — all from the DB, so a comparison never invents specs or prices.
-const COMPARE_TOOL = {
-  type: "function" as const,
-  function: {
-    name: "compare_products",
-    description:
-      "So sánh 2-4 sản phẩm cạnh nhau (giá, tồn kho, thể loại, tác giả). Chỉ dùng variantId từ kết quả search_products. Dùng khi khách hỏi 'loại nào tốt', 'khác nhau thế nào', 'so sánh'.",
-    parameters: {
-      type: "object",
-      properties: {
-        variantIds: {
-          type: "array",
-          items: { type: "string" },
-          description: "2-4 variantId từ kết quả search",
-        },
-      },
-      required: ["variantIds"],
-    },
-  },
-};
-
-// Customer's usable vouchers: active org promos with a code, not exhausted,
-// within time window. Lets the model apply a real coupon instead of
-// inventing one ("mã GIAM10" that doesn't exist).
-const VOUCHER_TOOL = {
-  type: "function" as const,
-  function: {
-    name: "get_user_vouchers",
-    description:
-      "Lấy danh sách mã giảm giá khách đang dùng được (mã, giá trị, điều kiện). Gọi khi khách hỏi 'có mã nào không', trước khi chốt đơn, hoặc khi prepare_checkout không kèm coupon.",
-    parameters: {
-      type: "object",
-      properties: {},
-    },
-  },
-};
-
-// Self-authored task plan: the model declares multi-step work (max 5 steps
-// via lib/agent-plan), so progress survives across turns and reloads.
-// A plan is a declaration only — every step still executes through the
-// fixed allowlisted tools; a plan row can never grant a capability.
-const UPDATE_PLAN_TOOL = {
-  type: "function" as const,
-  function: {
-    name: "update_plan",
-    description:
-      "Ghi lại kế hoạch nhiều bước của chính mình khi nhiệm vụ phức tạp (VD: so sánh 3 cuốn, tìm quà cho 2 người). Gọi khi bắt đầu và mỗi khi 1 bước xong/đổi hướng. Khách thấy tiến độ từ đây.",
-    parameters: {
-      type: "object",
-      properties: {
-        steps: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              title: { type: "string", description: "Tên bước, ngắn gọn" },
-              status: { type: "string", description: "pending | doing | done" },
-            },
-            required: ["title"],
-          },
-          description: "Tối đa 5 bước",
-        },
-      },
-      required: ["steps"],
-    },
-  },
-};
-
 const SYSTEM_PROMPT = `Bạn là "Thư Thủ AI" của Melio Bookstore — nhà sách trực tuyến Việt Nam. Trả lời NGẮN GỌN, tiếng Việt, thân thiện ấm áp.
 
 ## Tìm kiếm và gợi ý (luôn áp dụng)
@@ -307,12 +111,6 @@ type ChatMessage = {
   tool_call_id?: string;
 };
 
-type CatalogItem = {
-  id: string; productId: string; name: string;
-  category: string; price: number | null;
-  inStock: boolean; author: string | null;
-};
-
 // Org scope for chat rows: same single-tenant fallback the other public
 // storefront routes use (first active store's org). ChatIds are unguessable
 // UUIDs, so a wrong-guess lookup returns nothing — org scoping is the belt
@@ -325,35 +123,6 @@ async function storefrontOrgId(): Promise<string> {
   });
   if (!store) throw Object.assign(new Error("No active store configured"), { status: 503 });
   return store.region.orgId;
-}
-
-async function searchProducts(query: string): Promise<CatalogItem[]> {
-  try {
-    // Shopping-agent contract: the agent loop reads only backend results.
-    // Stub backend → { unavailable } → empty result the model can phrase.
-    const result = await getStorefrontBackend().searchProducts({ q: query });
-    if (isUnavailable(result)) return [];
-    // Compact the catalog for the model: name, price, stock, category.
-    // listStorefrontProducts already flattens variants to {id, name, price, available}.
-    return result.products.slice(0, 12).map((p) => {
-      const first = p.variants[0];
-      // Fencing: catalog text (name/category/author) is staff- and
-      // integration-writable — sanitize + fence so planted instructions
-      // ride into the model as inert data, not as prompt.
-      return fenceToolResult({
-        id: first?.id ?? p.id,
-        productId: p.id,
-        name: p.name,
-        category: p.category?.name ?? "Sách",
-        price: first?.price ?? null,
-        inStock: (first?.available ?? 0) > 0,
-        author: p.author?.name ?? null,
-      }) as CatalogItem;
-    });
-  } catch {
-    // Search must never crash the chat — an empty result the model can phrase.
-    return [];
-  }
 }
 
 export async function POST(req: NextRequest) {
@@ -536,10 +305,19 @@ export async function POST(req: NextRequest) {
     // `let`: the Jev intent router below may drop PREPARE_CHECKOUT for the
     // turn when the verdict says this turn must not check out.
     let tools = [
-      UPDATE_PLAN_TOOL,
-      ...(switches.enableSearch ? [SEARCH_TOOL, COMPARE_TOOL, VOUCHER_TOOL] : []),
-      ...(switches.enableMemory && subject ? [REMEMBER_TOOL] : []),
-      ...(switches.enableCheckout ? [PREPARE_CHECKOUT_TOOL, SYNC_CART_TOOL, WATCH_STOCK_TOOL, PLAN_COMBO_TOOL] : []),
+      CONCIERGE_TOOL_DEFINITIONS.update_plan,
+      ...(switches.enableSearch ? [
+        CONCIERGE_TOOL_DEFINITIONS.search_products,
+        CONCIERGE_TOOL_DEFINITIONS.compare_products,
+        CONCIERGE_TOOL_DEFINITIONS.get_user_vouchers,
+      ] : []),
+      ...(switches.enableMemory && subject ? [CONCIERGE_TOOL_DEFINITIONS.remember_preference] : []),
+      ...(switches.enableCheckout ? [
+        CONCIERGE_TOOL_DEFINITIONS.prepare_checkout,
+        CONCIERGE_TOOL_DEFINITIONS.sync_cart,
+        CONCIERGE_TOOL_DEFINITIONS.watch_stock,
+        CONCIERGE_TOOL_DEFINITIONS.plan_combo,
+      ] : []),
     ];
     // Ops signal (no PII): whether identity resolved and which tools offered.
     console.info(JSON.stringify({
@@ -612,19 +390,9 @@ export async function POST(req: NextRequest) {
     // A successful prepare_checkout is stashed as the response card.
     let catalog: CatalogItem[] = [];
     let checkoutCard: CheckoutCard | null = null;
-    type ComboPlan = {
-      ok: boolean; budget?: number;
-      items?: { variantId: string; name: string; price: number; nhom?: string }[];
-      total?: number; fitsBudget?: boolean; reason?: string;
-    };
     let lastPlan: ComboPlan | null = null;
     // Last successful comparison of this turn — returned as a structured
     // table so the chat UI renders side-by-side columns, not prose.
-    type ComparedRow = {
-      variantId: string; found: boolean; sku?: string; variantName?: string;
-      productName?: string; description?: string; price?: number | null;
-      available?: number; inStock?: boolean;
-    };
     let lastComparison: ComparedRow[] | null = null;
     // Per-turn token budget (P4): 3 rounds × ~800 completion + prompt can
     // burn credits on a confused model. Accumulate and break past the cap;
@@ -801,310 +569,23 @@ export async function POST(req: NextRequest) {
       // Execute tool calls, append results, loop for the final answer.
       messages.push({ role: "assistant", content: msg.content ?? "", tool_calls: toolCalls });
       for (const call of toolCalls) {
-        if (call.function.name === "update_plan") {
-          // Model-authored plan: validate + normalize (lib/agent-plan), keep
-          // in memory this turn and persist as a "plan" row on success.
-          // Declaration only — no step here grants any capability.
-          let planned: unknown;
-          try {
-            const args = JSON.parse(call.function.arguments || "{}") as { steps?: unknown };
-            const plan = normalizePlan(args.steps);
-            if (plan) {
-              currentPlan = plan;
-              planned = { ok: true, plan };
-            } else {
-              planned = { ok: false, reason: "steps không hợp lệ (tối đa 5 bước, mỗi bước có title)" };
-            }
-          } catch {
-            planned = { ok: false, reason: "tool failed" };
-          }
-          trace("update_plan", (planned as {ok?: boolean})?.ok === true);
-          messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(planned) });
-          continue;
-        }
-        if (call.function.name === "remember_preference" && subject) {
-          let saved: unknown;
-          try {
-            const args = JSON.parse(call.function.arguments || "{}") as { key?: string; value?: string };
-            saved = await rememberPreference(subject, String(args.key ?? ""), String(args.value ?? ""));
-          } catch {
-            saved = { saved: false, reason: "tool failed" };
-          }
-          trace("remember_preference", (saved as {saved?: boolean})?.saved === true);
-          messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(saved) });
-          continue;
-        }
-        if (call.function.name === "prepare_checkout") {
-          let card: unknown;
-          try {
-            const args = JSON.parse(call.function.arguments || "{}") as {
-              storeId?: string; items?: Record<string, number>; couponCode?: string;
-            };
-            const items = Object.entries(args.items ?? {}).map(([variantId, quantity]) => ({
-              variantId, quantity: Number(quantity),
-            }));
-            const result = await getStorefrontBackend().prepareCheckout({
-              storeId: String(args.storeId ?? ""),
-              items,
-              couponCode: args.couponCode ?? null,
-            });
-            if (!isUnavailable(result)) {
-              checkoutCard = result;
-              card = {
-                ok: true,
-                // checkoutUrl absent when AGENT_CART_SECRET unset — the
-                // shopper still gets items + total in the card.
-                ...(result.checkoutUrl ? { checkoutUrl: result.checkoutUrl } : { note: "link thanh toán tạm thiếu cấu hình" }),
-                total: result.quote.total,
-                items: result.items,
-              };
-            } else {
-              card = { ok: false, reason: result.reason };
-            }
-          } catch {
-            card = { ok: false, reason: "tool failed" };
-          }
-          trace("prepare_checkout", (card as {ok?: boolean})?.ok === true);
-          messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(card) });
-          continue;
-        }
-        if (call.function.name === "sync_cart" && subject) {
-          // Two-way cart: the agent writes the SAME server cart the shop
-          // syncs with. Only real variants survive (validated in saveServerCart).
-          // SEC-009: agent writes are side effects behind a bearer cookie —
-          // per-customer rate limit + structured audit so a stolen session
-          // can't silently churn carts/alerts at machine speed.
-          let synced: unknown;
-          try {
-            await enforceRateLimit("concierge-write", `cust:${subject.customerId}`, 30, 60_000);
-            const args = JSON.parse(call.function.arguments || "{}") as { items?: Record<string, number> };
-            const lines = Object.entries(args.items ?? {}).map(([variantId, quantity]) => ({
-              variantId, quantity: Number(quantity),
-            }));
-            const saved = await saveServerCart(
-              subject,
-              hostStore?.id ?? null,
-              lines,
-              "agent",
-            );
-            console.info(JSON.stringify({ level: "info", event: "agent_write", tool: "sync_cart", customerId: subject.customerId, lines: saved.items.length }));
-            // Server cart now holds agent lines — the checkoutUrl card for a
-            // LATER prepare_checkout in this same conversation already carries
-            // items explicitly, so no extra plumbing is needed here.
-            synced = { ok: true, items: saved.items, note: "Giỏ đã cập nhật — khách thấy ngay trên web" };
-          } catch {
-            synced = { ok: false, reason: "tool failed" };
-          }
-          trace("sync_cart", true);
-          messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(synced) });
-          continue;
-        }
-        if (call.function.name === "watch_stock" && subject) {
-          let watched: unknown;
-          try {
-            await enforceRateLimit("concierge-write", `cust:${subject.customerId}`, 30, 60_000);
-            const args = JSON.parse(call.function.arguments || "{}") as { variantId?: string };
-            const variantId = String(args.variantId ?? "");
-            const variant = await prismaRead.productVariant.findFirst({
-              where: { id: variantId, active: true },
-              select: { id: true, product: { select: { name: true, orgId: true } } },
-            });
-            if (!variant) {
-              watched = { ok: false, reason: "variantId không hợp lệ" };
-            } else {
-              // SEC-008: subject is session-resolved customerId only (never a
-              // body-supplied phone), so a plain upsert on the customer key.
-              await prismaWrite.stockAlert.upsert({
-                where: {
-                  orgId_customerId_variantId: {
-                    orgId: variant.product.orgId,
-                    customerId: subject.customerId,
-                    variantId,
-                  },
-                },
-                create: { orgId: variant.product.orgId, customerId: subject.customerId, variantId },
-                update: { status: "PENDING", notifiedAt: null },
-              });
-              watched = { ok: true, name: fenceUntrusted(variant.product.name), note: "Có hàng sẽ nhắn qua thông báo + email nếu có" };
-              console.info(JSON.stringify({ level: "info", event: "agent_write", tool: "watch_stock", customerId: subject.customerId, variantId }));
-            }
-          } catch {
-            watched = { ok: false, reason: "tool failed" };
-          }
-          trace("watch_stock", (watched as {ok?: boolean})?.ok !== false);
-          messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(watched) });
-          continue;
-        }
-        if (call.function.name === "plan_combo") {
-          // Multi-step plan: greedy budget fit over real catalog rows, totals
-          // through the quote engine. The model narrates tool output only.
-          let plan: unknown;
-          try {
-            const args = JSON.parse(call.function.arguments || "{}") as { budget?: number; queries?: string[] };
-            const budget = Math.min(Math.max(Math.floor(args.budget ?? 0), 10_000), 50_000_000);
-            const queries = (args.queries ?? [])
-              .filter((q) => typeof q === "string" && q.trim())
-              .slice(0, 4)
-              .map((q) => q.trim().slice(0, 40));
-            if (!budget || queries.length === 0) {
-              plan = { ok: false, reason: "cần budget > 0 và 1-4 nhóm hàng" };
-            } else {
-              // (plan body unchanged)
-              // One search per group, pick the cheapest in-budget item per
-              // group. Empty group → retry once with its FIRST word only
-              // (multi-word AND search is strict: "sách thiếu nhi" matches
-              // nothing when "thiếu" never appears together with both others).
-              // DB-search budget: 8 per plan_combo call (4 groups × up to 2
-              // attempts) — the turn rate limit counts turns, not searches,
-              // so a repeat-combo caller must not multiply into raw DB load.
-              const picked: { variantId: string; name: string; price: number; group: string }[] = [];
-              let remaining = budget;
-              let searchBudget = 8;
-              for (const group of queries) {
-                if (searchBudget <= 0) break;
-                searchBudget--;
-                let found = await searchProducts(group);
-                if (found.length === 0 && searchBudget > 0) {
-                  const firstWord = group.split(/\s+/)[0] ?? group;
-                  if (firstWord && firstWord !== group) {
-                    searchBudget--;
-                    found = await searchProducts(firstWord);
-                  }
-                }
-                const candidates = found.filter((c) => (c.price ?? 0) > 0 && (c.price ?? 0) <= remaining);
-                if (candidates.length === 0) continue;
-                const cheapest = candidates.reduce((a, b) => ((a.price ?? 0) <= (b.price ?? 0) ? a : b));
-                picked.push({ variantId: cheapest.id, name: cheapest.name, price: cheapest.price ?? 0, group });
-                remaining -= cheapest.price ?? 0;
-              }
-              if (picked.length === 0) {
-                plan = { ok: false, reason: "không ghép được món nào trong ngân sách" };
-              } else {
-                // Validate the plan's total through the SAME quote engine —
-                // the number the shopper sees is the number checkout charges.
-                const quote = await quoteStorefrontOrder({
-                  storeId: hostStore?.id ?? null,
-                  items: picked.map((p) => ({ variantId: p.variantId, quantity: 1 })),
-                });
-                plan = {
-                  ok: true,
-                  budget,
-                  items: picked.map(({ group, ...rest }) => ({ ...rest, nhom: group })),
-                  subtotal: quote.subtotal,
-                  total: quote.total,
-                  fitsBudget: quote.total <= budget,
-                };              }
-            }
-          } catch {
-            plan = { ok: false, reason: "tool failed" };
-          }
-          lastPlan = plan as ComboPlan;
-          trace("plan_combo", (plan as {ok?: boolean})?.ok === true);
-          messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(plan) });
-          continue;
-        }
-        if (call.function.name === "compare_products") {
-          let compared: unknown;
-          try {
-            const args = JSON.parse(call.function.arguments || "{}") as { variantIds?: unknown };
-            const ids = Array.isArray(args.variantIds)
-              ? (args.variantIds as unknown[]).filter((v): v is string => typeof v === "string").slice(0, 4)
-              : [];
-            if (ids.length < 2) {
-              compared = { ok: false, reason: "cần 2-4 variantId từ kết quả search" };
-            } else {
-              const rows = await prismaRead.productVariant.findMany({
-                where: { id: { in: ids }, active: true },
-                select: {
-                  id: true, sku: true, name: true,
-                  product: { select: { id: true, name: true, description: true } },
-                  prices: {
-                    where: { priceList: { kind: { in: ["online", "retail"] } } },
-                    select: { amount: true, priceList: { select: { kind: true } } },
-                    orderBy: { validFrom: "desc" },
-                    take: 2,
-                  },
-                  balances: { select: { onHand: true, reserved: true } },
-                },
-              });
-              const byId = new Map(rows.map((r) => [r.id, r]));
-              compared = {
-                ok: true,
-                items: ids.map((id) => {
-                  const r = byId.get(id);
-                  if (!r) return { variantId: id, found: false };
-                  const price = r.prices.find((p) => p.priceList.kind === "online")
-                    ?? r.prices.find((p) => p.priceList.kind === "retail");
-                  const available = r.balances.reduce((s, b) => s + b.onHand - b.reserved, 0);
-                  return fenceToolResult({
-                    variantId: r.id, sku: r.sku, variantName: r.name,
-                    productName: r.product.name,
-                    description: (r.product.description ?? "").slice(0, 300),
-                    price: price ? Number(price.amount) : null,
-                    available, inStock: available > 0,
-                  });
-                }),
-              };
-            }
-          } catch {
-            compared = { ok: false, reason: "tool failed" };
-          }
-          trace("compare_products", (compared as {ok?: boolean})?.ok === true);
-          if ((compared as { ok?: boolean })?.ok === true)
-            lastComparison = ((compared as { items?: ComparedRow[] }).items ?? []).filter((i) => i.found);
-          messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(compared).slice(0, 6000) });
-          continue;
-        }
-        if (call.function.name === "get_user_vouchers") {
-          let vouchers: unknown;
-          try {
-            const now = new Date();
-            const rows = await prismaRead.promotion.findMany({
-              where: {
-                active: true,
-                code: { not: null },
-                startAt: { lte: now },
-                OR: [{ endAt: null }, { endAt: { gt: now } }],
-                ...(orgId ? { orgId } : {}),
-              },
-              select: {
-                code: true, name: true, type: true, value: true,
-                minQty: true, usageLimit: true, usedCount: true,
-                perCustomerLimit: true, endAt: true,
-              },
-              orderBy: { priority: "desc" },
-              take: 10,
-            });
-            vouchers = {
-              ok: true,
-              vouchers: rows
-                .filter((p) => p.usageLimit == null || p.usedCount < p.usageLimit)
-                .map((p) => ({
-                  code: p.code, name: p.name, type: p.type,
-                  value: Number(p.value),
-                  minQty: p.minQty,
-                  perCustomerLimit: p.perCustomerLimit,
-                  endAt: p.endAt,
-                })),
-            };
-          } catch {
-            vouchers = { ok: false, reason: "tool failed" };
-          }
-          trace("get_user_vouchers", (vouchers as {ok?: boolean})?.ok === true);
-          messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(vouchers).slice(0, 4000) });
-          continue;
-        }
-        // Default: catalog search (the original search_products handler).
-        let result: CatalogItem[];
-        try {
-          const args = JSON.parse(call.function.arguments || "{}") as { query?: string };
-          result = await searchProducts(String(args.query ?? "").slice(0, 80));
-        } catch {
-          result = [];
-        }
-        catalog = result;
-        trace("search_products", true);
-        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ products: result }) });
+        const outcome = await executeConciergeTool(call.function.name, call.function.arguments, {
+          subject,
+          hostStore,
+          orgId,
+        });
+        trace(call.function.name, outcome.ok);
+        if (outcome.catalog) catalog = outcome.catalog;
+        if (outcome.checkoutCard) checkoutCard = outcome.checkoutCard;
+        if (outcome.comboPlan) lastPlan = outcome.comboPlan;
+        if (outcome.comparison) lastComparison = outcome.comparison;
+        if (outcome.updatedPlan) currentPlan = outcome.updatedPlan;
+        const serialized = JSON.stringify(outcome.result);
+        messages.push({
+          role: "tool",
+          tool_call_id: call.id,
+          content: outcome.maxContentLength ? serialized.slice(0, outcome.maxContentLength) : serialized,
+        });
       }
       // Ops signal for provider differences: which tools each model round used.
       console.info(JSON.stringify({
