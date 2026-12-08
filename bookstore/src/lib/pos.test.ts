@@ -18,6 +18,9 @@ const mockPrisma = vi.hoisted(() => ({
   productVariant: {
     findMany: vi.fn(),
   },
+  store: {
+    findUnique: vi.fn(),
+  },
   loyaltyAccount: {
     findUnique: vi.fn(),
   },
@@ -112,7 +115,10 @@ describe('closeShift', () => {
 })
 
 describe('quoteSale', () => {
-  beforeEach(() => { vi.clearAllMocks() })
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockPrisma.store.findUnique.mockResolvedValue({ orgId: 'org-1' })
+  })
 
   it('returns price quote for valid cart', async () => {
     mockPrisma.productVariant.findMany.mockResolvedValue([

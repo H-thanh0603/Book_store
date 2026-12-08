@@ -131,6 +131,8 @@ async function listStorefrontProductsUncached(input: {
   // P2-2: single-char words are dropped from the AND — a 1-char `contains`
   // matches a large share of the catalog and defeats the trigram index.
   const words = q ? q.split(/\s+/).filter((w) => w.length >= 2).slice(0, 6) : [];
+  // tenant-ok: public catalog intentionally resolves the active store/tenant
+  // boundary first; every catalog row below is constrained to store.orgId.
   const store = input.storeId
     ? await prismaRead.store.findFirst({ where: { id: input.storeId, active: true }, select: { id: true, orgId: true } })
     : await prismaRead.store.findFirst({ where: { active: true }, orderBy: { code: "asc" }, select: { id: true, orgId: true } });
@@ -387,11 +389,29 @@ export async function quoteStorefrontOrder(input: StorefrontQuoteInput): Promise
     fail(400, "VALIDATION", "Cart must contain 1-50 items");
   const coupon = input.couponCode?.trim().toUpperCase() || null;
 
+  // SEC-004: cart variant ids are client-controlled — resolve the store's org
+  // first and price only that org's variants. A crafted quote for another
+  // tenant's variant fails closed (unknown variant) instead of pricing
+  // foreign goods. Without an explicit store, use the same active-store
+  // fallback as the public catalog rather than scanning every tenant.
+  // tenant-ok: this lookup resolves the public storefront tenant boundary;
+  // coupons and variants below are constrained to the resulting orgId.
+  const quoteStore = input.storeId
+    ? await prismaRead.store.findFirst({ where: { id: input.storeId, active: true }, select: { orgId: true } })
+    : await prismaRead.store.findFirst({ where: { active: true }, orderBy: { code: "asc" }, select: { orgId: true } });
+  const quoteOrgId = quoteStore?.orgId ?? "__no_org__";
+
   // If a coupon was typed, verify a matching promotion exists before quoting.
   let couponInvalidReason: string | undefined;
   if (coupon) {
     const promo = await prismaRead.promotion.findFirst({
-      where: { code: coupon, active: true, startAt: { lte: new Date() }, OR: [{ endAt: null }, { endAt: { gte: new Date() } }] },
+      where: {
+        code: coupon,
+        orgId: quoteOrgId,
+        active: true,
+        startAt: { lte: new Date() },
+        OR: [{ endAt: null }, { endAt: { gte: new Date() } }],
+      },
       select: { id: true, usageLimit: true, usedCount: true, memberOnly: true },
     });
     if (!promo) couponInvalidReason = "Mã không tồn tại hoặc đã hết hạn";
@@ -400,18 +420,11 @@ export async function quoteStorefrontOrder(input: StorefrontQuoteInput): Promise
       couponInvalidReason = "Mã đã hết lượt sử dụng";
   }
 
-  // SEC-004: cart variant ids are client-controlled — resolve the store's org
-  // first and price only that org's variants. A crafted quote for another
-  // tenant's variant fails closed (unknown variant) instead of pricing
-  // foreign goods.
-  const quoteStore = input.storeId
-    ? await prismaRead.store.findFirst({ where: { id: input.storeId, active: true }, select: { orgId: true } })
-    : null;
   const variants = await prismaRead.productVariant.findMany({
     where: {
       id: { in: input.items.map((item) => item.variantId) },
       active: true,
-      ...(quoteStore ? { orgId: quoteStore.orgId } : {}),
+      orgId: quoteOrgId,
     },
     include: {
       product: { select: { categoryId: true, taxRate: true } },
@@ -606,6 +619,8 @@ export async function checkoutStorefrontOrder(
     if (existing.customer.phone !== phone) fail(409, "DUPLICATE", "Checkout key belongs to another order");
     return withPayment(existing, method, opts);
   }
+  // tenant-ok: checkout intentionally resolves the selected public store's
+  // tenant boundary; customer upsert and order creation below use that orgId.
   const store = await prisma.store.findFirst({
     where: { id: input.storeId, active: true },
     include: { region: { select: { orgId: true } } },

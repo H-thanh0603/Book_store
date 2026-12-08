@@ -41,11 +41,19 @@ export async function completeSale(input: CompleteSaleInput) {
     if (!shift || shift.status !== "OPEN") fail(400, "VALIDATION", "Shift not open");
     if (shift.terminal.storeId !== input.storeId)
       fail(400, "VALIDATION", "Shift does not belong to store");
+    // tenant-ok: this lookup resolves the org boundary for the permission-checked
+    // POS store; tenant-owned variants/promotions below are constrained to it.
+    const store = await tx.store.findUnique({
+      where: { id: input.storeId },
+      select: { orgId: true },
+    });
+    if (!store) fail(404, "NOT_FOUND", "Store not found");
+    const orgId = store.orgId;
 
     // Build lines with retail prices
     const variantIds = input.items.map((i) => i.variantId);
     const variants = await tx.productVariant.findMany({
-      where: { id: { in: variantIds }, active: true },
+      where: { id: { in: variantIds }, active: true, orgId },
       include: {
         product: { include: { category: true } },
         prices: {
@@ -117,14 +125,10 @@ export async function completeSale(input: CompleteSaleInput) {
       if (payment.method !== "GIFT_CARD") continue;
       const code = payment.giftCardCode?.trim().toUpperCase();
       if (!code) fail(400, "VALIDATION", "Gift card payment requires giftCardCode");
-      // Audit 2026-08-30 SEC-005: cards are org-scoped — resolve this sale's
-      // org so a tenant's code can never debit another tenant's card.
-      const store = await tx.store.findUnique({
-        where: { id: input.storeId },
-        select: { region: { select: { orgId: true } } },
-      });
+      // Audit 2026-08-30 SEC-005: cards are org-scoped — a tenant's code can
+      // never debit another tenant's card.
       const card = await tx.giftCard.findFirst({
-        where: { code, orgId: store?.region.orgId },
+        where: { code, orgId },
       });
       if (!card || !card.active || (card.expiresAt && card.expiresAt <= new Date()))
         fail(400, "VALIDATION", "Gift card is inactive or expired");
@@ -219,11 +223,12 @@ export async function completeSale(input: CompleteSaleInput) {
     // Promotion usage counters (+ per-customer, PROMO-001)
     for (const ap of applied) {
       const promotion = await tx.promotion.findUniqueOrThrow({
-        where: { id: ap.promoId }, select: { usageLimit: true, perCustomerLimit: true },
+        where: { id: ap.promoId, orgId }, select: { usageLimit: true, perCustomerLimit: true },
       });
       const claimed = await tx.promotion.updateMany({
         where: {
           id: ap.promoId,
+          orgId,
           ...(promotion.usageLimit === null ? {} : { usedCount: { lt: promotion.usageLimit } }),
         },
         data: { usedCount: { increment: 1 } },
@@ -272,9 +277,16 @@ export async function completeSale(input: CompleteSaleInput) {
 /** Price a cart without side effects — POS UI preview so the client never guesses totals. */
 export async function quoteSale(input: Pick<CompleteSaleInput, "items" | "storeId" | "customerId" | "couponCode" | "redeemPoints">) {
   const rate = BigInt(await getSystemConfig<number>("loyalty.vndPerPoint", Number(LOYALTY_RATE_FALLBACK)));
+  // tenant-ok: this lookup resolves the org boundary for the POS store selected
+  // by the staff client; variants below are constrained to that org.
+  const store = await prisma.store.findUnique({
+    where: { id: input.storeId },
+    select: { orgId: true },
+  });
+  if (!store) fail(404, "NOT_FOUND", "Store not found");
   const variantIds = input.items.map((i) => i.variantId);
   const variants = await prisma.productVariant.findMany({
-    where: { id: { in: variantIds }, active: true },
+    where: { id: { in: variantIds }, active: true, orgId: store.orgId },
     include: {
       product: { include: { category: true } },
       prices: {

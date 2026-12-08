@@ -44,6 +44,8 @@ export async function createReservedOrder(
   // fail closed as unknown variants below.
   let orderOrgId: string | null = null;
   if (input.storeId) {
+    // tenant-ok: this lookup resolves the org boundary for the requested store;
+    // variants below are constrained to the resulting orgId.
     const s = await db.store.findUnique({ where: { id: input.storeId }, select: { orgId: true } });
     if (!s) fail(404, "NOT_FOUND", "Store not found");
     orderOrgId = s.orgId;
@@ -102,7 +104,9 @@ export async function createReservedOrder(
 
   const create = async (tx: Prisma.TransactionClient) => {
     // Customer must exist and be active-ish (real FK target, not a guessed id).
-    const customer = await tx.customer.findUnique({ where: { id: input.customerId } });
+    const customer = await tx.customer.findUnique({
+      where: { id: input.customerId, ...(orderOrgId ? { orgId: orderOrgId } : {}) },
+    });
     if (!customer) fail(404, "NOT_FOUND", "Unknown customer");
 
     const location = await tx.stockLocation.findFirst({
@@ -146,11 +150,12 @@ export async function createReservedOrder(
     // over-applied by concurrent web/webhook orders.
     for (const promo of applied) {
       const row = await tx.promotion.findUniqueOrThrow({
-        where: { id: promo.promoId }, select: { usageLimit: true, perCustomerLimit: true },
+        where: { id: promo.promoId, ...(orderOrgId ? { orgId: orderOrgId } : {}) }, select: { usageLimit: true, perCustomerLimit: true },
       });
       const claimed = await tx.promotion.updateMany({
         where: {
           id: promo.promoId,
+          ...(orderOrgId ? { orgId: orderOrgId } : {}),
           ...(row.usageLimit === null ? {} : { usedCount: { lt: row.usageLimit } }),
         },
         data: { usedCount: { increment: 1 } },

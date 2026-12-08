@@ -10,6 +10,8 @@ const DELETED_NAME = "Khách đã xóa";
 const DELETED_TEXT = "Đã xóa theo yêu cầu chủ dữ liệu";
 
 export async function exportCustomerData(customerId: string) {
+  // tenant-ok: customerId is the host-authenticated data subject principal;
+  // every relation selected below hangs off that single customer row.
   const customer = await prisma.customer.findUnique({
     where: { id: customerId },
     select: {
@@ -146,6 +148,8 @@ export async function exportCustomerData(customerId: string) {
 
 export async function deleteCustomerData(customerId: string) {
   return prisma.$transaction(async (tx) => {
+    // tenant-ok: customerId is the host-authenticated data subject principal;
+    // destructive/scrubbing writes below are additionally constrained by orgId where the model carries it.
     const customer = await tx.customer.findUnique({
       where: { id: customerId },
       select: { id: true, orgId: true, phone: true, email: true },
@@ -174,10 +178,10 @@ export async function deleteCustomerData(customerId: string) {
 
     // High-risk free-text/behavioral stores: delete, not merely detach.
     await tx.supportMessage.deleteMany({ where: { conversation: { customerId } } });
-    await tx.supportConversation.deleteMany({ where: { customerId } });
+    await tx.supportConversation.deleteMany({ where: { customerId, orgId: customer.orgId } });
     await tx.productReview.deleteMany({ where: { customerId } });
-    await tx.agentFeedback.deleteMany({ where: { customerId } });
-    await tx.agentChatTurn.deleteMany({ where: { customerId } });
+    await tx.agentFeedback.deleteMany({ where: { customerId, orgId: customer.orgId } });
+    await tx.agentChatTurn.deleteMany({ where: { customerId, orgId: customer.orgId } });
     await tx.customerMemory.deleteMany({
       where: { OR: [{ customerId }, { orgId: customer.orgId, phone: customer.phone }] },
     });
@@ -215,7 +219,7 @@ export async function deleteCustomerData(customerId: string) {
     // the direct identifiers disappear. E-invoice buyer snapshots are tax
     // records and are intentionally not rewritten here.
     const updated = await tx.customer.update({
-      where: { id: customerId },
+      where: { id: customerId, orgId: customer.orgId },
       data: {
         name: DELETED_NAME,
         phone: `deleted-${customerId}`,
