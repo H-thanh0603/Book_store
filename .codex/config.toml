@@ -1,0 +1,3 @@
+[mcp_servers.postgres-readonly]
+command = "bash"
+args = ["bookstore/scripts/ops/mcp-postgres.sh"]

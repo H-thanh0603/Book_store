@@ -27,6 +27,17 @@ npm run test:unit
 DB-backed integration scripts require PostgreSQL and, for HTTP-driving suites, a running app.
 Do not read or commit `.env`; use `.env.example` and deployment documentation for variable names.
 
+
+## Agent tooling
+
+`.mcp.json` and `.codex/config.toml` intentionally point to the same read-only
+Postgres MCP launcher because different agent hosts discover different config files.
+They contain no credentials; the launcher reads local environment configuration at runtime.
+
+Do not commit user-specific hook paths. A committed hook must use a script that is also
+committed in this repository and fail visibly when its requirements are missing; otherwise
+leave the hook uncommitted.
+
 ## Document status
 
 Current operational guidance is under `bookstore/docs/`, plus `CONTEXT.md` for domain terms.
