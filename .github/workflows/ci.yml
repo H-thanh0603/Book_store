@@ -118,8 +118,6 @@ jobs:
           fi
       - run: npx prisma migrate deploy
       - run: npx prisma db seed
-      # DB-only integration scripts run here once; HTTP-driving suites run after readiness below.
-      - run: npm run test:integration
       - run: npm run build
       - name: Start application
         run: npm run start > /tmp/bookstore.log 2>&1 &
@@ -129,6 +127,8 @@ jobs:
       - run: npm run test:storefront
       - run: npm run test:hardening
       - run: npm run test:reset
+      # Run the DB-only suite once in the former slot of its stateful POS member.
+      - run: npm run test:integration
       - run: npm run test:einvoice
       - run: npm run test:webhooks
       - run: npm run test:tenant
