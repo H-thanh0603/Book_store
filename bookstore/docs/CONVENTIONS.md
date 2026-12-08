@@ -57,6 +57,8 @@ improvising; when a task type recurs a third time, write the next recipe.
   provisions a throwaway staff account through `e2e/global-setup.ts` — never log in
   as seeded accounts in specs; seed passwords are create-only and vary per environment.
 - Run `npm run test:unit` for the fast loop, `npm run lint` before committing.
+  Run `npm run check:tenant` after changing API queries or raw SQL; the checked-in
+  baseline is a ratchet for legacy exceptions, not permission to copy them.
 
 ## Database migrations (Prisma)
 

@@ -1,0 +1,800 @@
+{
+  "version": 1,
+  "violations": {
+    "0109252d66214b5fe3c4": {
+      "kind": "raw-sql",
+      "file": "src/app/api/dashboard/route.ts",
+      "message": "$queryRaw touches tenant table(s) PosTransaction without visible org evidence; join/filter the org boundary or add a reviewed tenant-ok exception"
+    },
+    "018d9842da205523db75": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/integration-jobs.ts",
+      "message": "IntegrationJob.findUniqueOrThrow must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "01cc07529ea7f6141e5a": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/storefront.ts",
+      "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "0990f1fd642d289d035d": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/orders.ts",
+      "message": "Store.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "0c41bbec0f7c0d8e9b69": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/support/route.ts",
+      "message": "Customer.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "0e1a7052bdfe2e5ca7a1": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/shopper-notify.ts",
+      "message": "StockAlert.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "0f62d9431f0c9b58df6c": {
+      "kind": "raw-sql",
+      "file": "src/lib/shopper-notify.ts",
+      "message": "$queryRaw touches tenant table(s) StockLocation, InventoryBalance without visible org evidence; join/filter the org boundary or add a reviewed tenant-ok exception"
+    },
+    "110868bc48c7296c30c6": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/shopper-notify.ts",
+      "message": "ShopperNotification.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "1197612e645459baa5d5": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/exports/async-job.ts",
+      "message": "ExportJob.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "1288ea9e733cfa0efc29": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice.ts",
+      "message": "Store.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "138686601eb7e1857927": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/orders.ts",
+      "message": "Promotion.updateMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "13f779ce4a77f5f666fc": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "15a2fb6ed9139aaedb1c": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/storefront.ts",
+      "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "167163dc5af1963499d8": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/billing.ts",
+      "message": "BillingInvoice.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "1772b6698ca4a8079860": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/exports/async-job.ts",
+      "message": "ExportJob.updateMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "177f04b01eff1b9218b1": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/concierge/route.ts",
+      "message": "Customer.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "17eeccdd8a26f699670c": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/webhooks/[id]/route.ts",
+      "message": "WebhookEndpoint.delete must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "18191f9f5a126e07acd8": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/products/route.ts",
+      "message": "Product.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "191835197ec0c533f19b": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/orders/[id]/invoice/route.ts",
+      "message": "Store.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "1ac173f9002dbcf83c18": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/invoices/route.ts",
+      "message": "EInvoice.count must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "1b49bf3967ad3630a597": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/products/route.ts",
+      "message": "Product.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "1b817ff3e2fd8dd6ac29": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/integration-jobs.ts",
+      "message": "IntegrationJob.updateMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "1ce3da2a28ab2f4daf81": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/auth/route.ts",
+      "message": "User.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "214993ee466fb79215f4": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/catalog/route.ts",
+      "message": "Product.count must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "217549da9981cbf39230": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/account/route.ts",
+      "message": "Customer.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "21fdbe69efae2251546a": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "2212dae334f37cf6e8db": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/customer-privacy.ts",
+      "message": "AgentChatTurn.deleteMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "22da3a89f51ebac228fd": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/order-expiry.ts",
+      "message": "User.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "250a6d55c12d56a6c1fc": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/customer-auth.ts",
+      "message": "Customer.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "25ad39c293e9fee6f30a": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/notifications/route.ts",
+      "message": "ShopperNotification.updateMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "25b969b493a924d9ebbe": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/auth/route.ts",
+      "message": "User.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "2656dc1aea8e1f3b4e15": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/shopper-notify.ts",
+      "message": "ShopperNotification.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "267b61fcd13a5b287a3e": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/purchase-orders/route.ts",
+      "message": "ProductVariant.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "274357fcaf28ed547767": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "2785c5889bc9a7ca5b02": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/integration-jobs.ts",
+      "message": "IntegrationJob.findUniqueOrThrow must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "2b174a3204ce121b8f54": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/auth/route.ts",
+      "message": "User.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "325f2ad521f74f9fbc58": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/server-cart.ts",
+      "message": "ServerCart.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "329be7017571970b9dc7": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/shopper-notify.ts",
+      "message": "ServerCart.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "3644d5e793736306e477": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/reviews/route.ts",
+      "message": "Product.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "38e85a6f0e9f18b78b40": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/agent-auth.ts",
+      "message": "AgentKey.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "3a12c0ba4a96f99cb7f4": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/shopper-notify.ts",
+      "message": "ServerCart.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "3a934ae925c5d8a1c66c": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/concierge/route.ts",
+      "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "3b8b017d56d0e2988832": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "3dc36e83b29c8a0ef6da": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/promotions/[id]/route.ts",
+      "message": "Store.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "3f10cada842c75b2b7ff": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/shopper-notify.ts",
+      "message": "ProductVariant.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "41bf87849bf9e81c8c5c": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/webhooks/[id]/route.ts",
+      "message": "WebhookEndpoint.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "4271b8d297351190e9bd": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/memories/route.ts",
+      "message": "Customer.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "483d07f13f4232f0932e": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/notifications/route.ts",
+      "message": "ShopperNotification.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "4a4570734772e14655cc": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/loyalty-birthday.ts",
+      "message": "Promotion.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "4be4875c05820537aa4a": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/transfers/route.ts",
+      "message": "ProductVariant.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "4cc3733641bd1a9a7a3f": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/auth/route.ts",
+      "message": "User.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "4ed9037c5d09b7a80ded": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/customer-privacy.ts",
+      "message": "SupportConversation.deleteMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "503a05c790171c9f70ac": {
+      "kind": "raw-sql",
+      "file": "src/lib/pos.ts",
+      "message": "$queryRaw touches tenant table(s) PosTransaction without visible org evidence; join/filter the org boundary or add a reviewed tenant-ok exception"
+    },
+    "50e7aeb077fc27705b72": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/customer-privacy.ts",
+      "message": "Customer.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "519c59b3944533e694f3": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/embeddings.ts",
+      "message": "Product.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "55b393ba019e3f499a30": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/newsletter/route.ts",
+      "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "571f7c917e28bbe84c3a": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/catalog/route.ts",
+      "message": "Product.count must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "5a101b3ab0b0d127b451": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/pos.ts",
+      "message": "Promotion.updateMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "5bb1063097b0f0457eac": {
+      "kind": "raw-sql",
+      "file": "src/app/api/dashboard/route.ts",
+      "message": "$queryRaw touches tenant table(s) PosTransaction without visible org evidence; join/filter the org boundary or add a reviewed tenant-ok exception"
+    },
+    "5bfbec872fb2e453d2ce": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/exports/async-job.ts",
+      "message": "ExportJob.deleteMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "5da1e6eb26dd64dcec16": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/returns/route.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "5dbdddd48c0ec712effb": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/webhooks/endpoints/[id]/route.ts",
+      "message": "WebhookEndpoint.findUniqueOrThrow must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "5df02d16caebc7c65978": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.updateMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "5ee20cde4c43f13c2d11": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/pos.ts",
+      "message": "ProductVariant.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "5f6daabea26441bd1500": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/stores/route.ts",
+      "message": "Store.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "64b2c2115f87d31205e5": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/promotions.ts",
+      "message": "Store.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "66df6139d17878aa73c1": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/wishlist/route.ts",
+      "message": "ProductVariant.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "67b7e71976f788f92fd2": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/server-cart.ts",
+      "message": "ServerCart.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "699fbcd0da89d3b624c8": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/purchase-orders/route.ts",
+      "message": "Supplier.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "6b153665dca4ec158ab8": {
+      "kind": "raw-sql",
+      "file": "src/lib/inventory.ts",
+      "message": "$queryRaw touches tenant table(s) InventoryBalance without visible org evidence; join/filter the org boundary or add a reviewed tenant-ok exception"
+    },
+    "6c634a270a9b8afdd8cb": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/invoices/[id]/cancel/route.ts",
+      "message": "EInvoice.updateMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "6c9b40e581206b7af008": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/commerce/storefront-backend.ts",
+      "message": "ProductVariant.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "6d4617998f2cdbc375ce": {
+      "kind": "raw-sql",
+      "file": "src/app/api/purchase-orders/route.ts",
+      "message": "$queryRaw touches tenant table(s) PurchaseOrder without visible org evidence; join/filter the org boundary or add a reviewed tenant-ok exception"
+    },
+    "6e7f848ec8cf5af4cdcc": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/merchant-anomaly.ts",
+      "message": "ProductVariant.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "6fa79f43599c53f5d9d3": {
+      "kind": "raw-sql",
+      "file": "src/lib/inventory.ts",
+      "message": "$queryRaw touches tenant table(s) InventoryBalance without visible org evidence; join/filter the org boundary or add a reviewed tenant-ok exception"
+    },
+    "6fadf01768caecba2087": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/pos.ts",
+      "message": "GiftCard.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "7049b8919a368569213e": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/promotions/route.ts",
+      "message": "Promotion.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "72101b01f28918c1aae4": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/billing.ts",
+      "message": "BillingInvoice.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "744ca853fcbc8dbf2010": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/products/route.ts",
+      "message": "Product.count must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "7548182f603a9b8711d8": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/customer-privacy.ts",
+      "message": "AgentFeedback.deleteMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "754ac9b45635e14e36d0": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/pos.ts",
+      "message": "Promotion.findUniqueOrThrow must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "767a5ca0454488f35ed9": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/exports/async-job.ts",
+      "message": "ExportJob.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "777bdc8432fd97819b3a": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/integrations/route.ts",
+      "message": "IntegrationJob.updateMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "788a553c66570c562e3d": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/billing.ts",
+      "message": "BillingInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "7a1c5ba840c5452ec64a": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/account/route.ts",
+      "message": "Customer.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "7d9e44ac117ecf28a923": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/exports/async-job.ts",
+      "message": "ExportJob.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "7f26523f7aa7f41c4499": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/stores/route.ts",
+      "message": "Store.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "85a1f8c0feb0713c3971": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/customer-privacy.ts",
+      "message": "Customer.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "8633a5ed3e550cc55f3c": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/integrations/route.ts",
+      "message": "IntegrationJob.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "88ee923ff23a2337feda": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/signup.ts",
+      "message": "User.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "8aae9f1f33294562d8df": {
+      "kind": "raw-sql",
+      "file": "src/lib/inventory.ts",
+      "message": "$queryRaw touches tenant table(s) StockLocation, InventoryBalance without visible org evidence; join/filter the org boundary or add a reviewed tenant-ok exception"
+    },
+    "8c81695870badff78888": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/storefront.ts",
+      "message": "Promotion.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "8ea9fbe5afb79d72e6a5": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/reviews/route.ts",
+      "message": "Product.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "8ebb5494ba270d8f8d46": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/integrations/webhook/route.ts",
+      "message": "IntegrationJob.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "8fb24e462287cf88b8e9": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/invoices/route.ts",
+      "message": "EInvoice.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "93270f1161213b5404ee": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/storefront.ts",
+      "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "9520802ea98f889d1a8d": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/cart/route.ts",
+      "message": "Customer.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "97945c609b057378e6e8": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/prune.ts",
+      "message": "ShopperNotification.deleteMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "983f8e053ef449063531": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/deals/route.ts",
+      "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "98582cbff63908e8f08f": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.findUniqueOrThrow must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "995728c157d0ee61217e": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/customers/route.ts",
+      "message": "Customer.count must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "997d7d96caf82a17eda9": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/auth/route.ts",
+      "message": "User.findUniqueOrThrow must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "9f0428405ff821ac2226": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/customers/route.ts",
+      "message": "Customer.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "a076d5a6512459eda933": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/shopper-notify.ts",
+      "message": "StockAlert.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "a302d6797d417bc3314d": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/prune.ts",
+      "message": "CustomerMemory.deleteMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "a3efc07bfbf90a09ae7e": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/orders.ts",
+      "message": "Promotion.findUniqueOrThrow must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "a4aa9cc9f2ea16e33bc8": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/exports/async-job.ts",
+      "message": "User.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "a68b19f39fb2f676175d": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "a88d645f22eadd012bb2": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/stock-alerts/route.ts",
+      "message": "ProductVariant.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "aec24b2aeb656ace1170": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/team/invite/route.ts",
+      "message": "User.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b177948b73d263f54916": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b1e256c6299968b45688": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b1e256c6299968b45688-1": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b2ceaf93d910a8ec50b5": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/pos.ts",
+      "message": "ProductVariant.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b3e19bbb0c09a7549641": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/customer-auth.ts",
+      "message": "Customer.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b43cb60ba48769c7884c": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/server-cart.ts",
+      "message": "ProductVariant.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b451c1e4372364e33909": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice.ts",
+      "message": "EInvoice.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b451c1e4372364e33909-1": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice.ts",
+      "message": "EInvoice.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b53794f1c75f724881eb": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b611927836a25556331a": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/order-expiry.ts",
+      "message": "User.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b7619e38d641c5c71ad0": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/customer-auth.ts",
+      "message": "Customer.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b803e2022c9990dbfc4a": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/storefront.ts",
+      "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "b8394b8634a7e004d758": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/concierge/route.ts",
+      "message": "ProductVariant.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "ba3d26a3f49b8993f047": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/recommendations.ts",
+      "message": "ProductVariant.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "bc664782df0f2d89b2d3": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/integration-jobs.ts",
+      "message": "IntegrationJob.create must carry org evidence in its data (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "c06c1813900367cfa166": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/pos.ts",
+      "message": "Store.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "c2b9b9800924c2a6f499": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "c2e83d4fabc24bbc0e6a": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/promotions.ts",
+      "message": "Customer.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "c326545cd4fbbdceca75": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/agent-auth.ts",
+      "message": "AgentKey.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "c354c1b2267cd4c5b19e": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/agent-feedback/route.ts",
+      "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "c5baa30e9cacbeef688b": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/exports/datasets.ts",
+      "message": "Product.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "c60fe58397cc36e127a8": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/customers/route.ts",
+      "message": "Customer.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "c6d6480e487b1e459199": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/suppliers/route.ts",
+      "message": "Supplier.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "ca51bbf5066b36cba588": {
+      "kind": "raw-sql",
+      "file": "src/lib/inventory.ts",
+      "message": "$executeRaw touches tenant table(s) InventoryBalance without visible org evidence; join/filter the org boundary or add a reviewed tenant-ok exception"
+    },
+    "ce47676cec5a132a62d5": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/invoices/[id]/cancel/route.ts",
+      "message": "EInvoice.findUniqueOrThrow must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "d3a47ccf1350cafb2b2e": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/webhooks/[id]/route.ts",
+      "message": "WebhookEndpoint.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "d5c84d2427ad196ab38c": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/stores/route.ts",
+      "message": "Region.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "d5f14f848fd358812c48": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/exports/async-job.ts",
+      "message": "ExportJob.findUniqueOrThrow must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "d6910464142574bb8dba": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/exports/async-job.ts",
+      "message": "ExportJob.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "d80e53b4ba7cc042c2ee": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/catalog/route.ts",
+      "message": "Product.count must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "d8b978f3eb0261502e02": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/promotions/route.ts",
+      "message": "Store.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "dc5ab36174d0a6fef66c": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/catalog/route.ts",
+      "message": "Product.count must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "dc7dea643c016c654555": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/integrations/webhook/route.ts",
+      "message": "IntegrationJob.updateMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "dc8d92b03140f245377b": {
+      "kind": "raw-sql",
+      "file": "src/app/api/customers/route.ts",
+      "message": "$queryRaw touches tenant table(s) LoyaltyAccount without visible org evidence; join/filter the org boundary or add a reviewed tenant-ok exception"
+    },
+    "de9e04a9647b4d5b629b": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/gift-cards/route.ts",
+      "message": "GiftCard.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "dec829978b29bec6c88e": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/exports/async-job.ts",
+      "message": "ExportJob.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "df6b08dcea6b54373442": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/orders.ts",
+      "message": "Customer.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "e398e7b2782d9354d222": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/customer-auth.ts",
+      "message": "Customer.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "e6610aad5a8e811e955e": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/auth/route.ts",
+      "message": "User.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "e725f9eb8c2e24891a7d": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "e795638883e038df6cfe": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/customers/route.ts",
+      "message": "Customer.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "e967267da2ff90e41497": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/concierge/route.ts",
+      "message": "ProductVariant.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "e9692b4c2577d02337e3": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/auth/route.ts",
+      "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "ea4763b77bc85a8f8950": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "ecaaa0363ce973a903e9": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/concierge/route.ts",
+      "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "f38410463b587592aff4": {
+      "kind": "prisma-direct-org",
+      "file": "src/app/api/storefront/cart/route.ts",
+      "message": "Customer.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "f6c7e86f0423ecc66649": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/customer-privacy.ts",
+      "message": "Customer.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "fa255446987f15806fd9": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/einvoice-jobs.ts",
+      "message": "EInvoice.update must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    },
+    "fac7b70e2462caa16061": {
+      "kind": "prisma-direct-org",
+      "file": "src/lib/prune.ts",
+      "message": "AgentChatTurn.deleteMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
+    }
+  }
+}

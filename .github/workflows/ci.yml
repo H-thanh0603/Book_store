@@ -32,6 +32,8 @@ jobs:
       # Dead-code ratchet (--max-issues, see bookstore/docs/KNIP_BACKLOG.md):
       # new unused exports/files/deps fail CI until the count is lowered.
       - run: npm run knip
+      # Tenant-boundary ratchet: new unscoped direct-org Prisma/raw SQL fails here.
+      - run: npm run check:tenant
       - run: npx tsc --noEmit
       # test:coverage runs every src/**/*.test file; test:unit remains the local fast loop.
       - run: npm run test:coverage

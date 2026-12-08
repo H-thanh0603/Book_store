@@ -53,7 +53,7 @@ org boundary is a P0 data leak, not a style issue.
 
 5. **Test**: unit tests colocated; tenant isolation is covered by
    `npm run test:tenant` — extend it when the resource introduces a new
-   scoping pattern. Verify: `npm run lint && npm run knip && npx tsc --noEmit`.
+   scoping pattern. Verify: `npm run lint && npm run knip && npm run check:tenant && npx tsc --noEmit`.
 
 ## Anti-patterns
 

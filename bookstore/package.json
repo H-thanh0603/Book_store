@@ -12,6 +12,7 @@
     "postinstall": "prisma generate",
     "lint": "eslint --max-warnings=0",
     "knip": "knip --max-issues 30",
+    "check:tenant": "tsx scripts/check-tenant-boundaries.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
