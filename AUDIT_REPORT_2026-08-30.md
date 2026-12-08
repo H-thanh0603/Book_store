@@ -1,3 +1,8 @@
+> **Historical snapshot — not current operational guidance.**
+> Preserved for audit history. Do not treat tasks or findings in this file as open work
+> without verifying against the current code. Start with `AGENTS.md` and
+> `bookstore/docs/CONVENTIONS.md`.
+
 # PRODUCTION READINESS AUDIT — Melio Bookstore (2026-08-30)
 
 Audit toàn diện: kiến trúc, database, backend/API, frontend, security, concurrency, DevOps, observability, testing.

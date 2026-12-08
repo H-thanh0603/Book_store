@@ -1,3 +1,8 @@
+> **Historical snapshot — not current operational guidance.**
+> Preserved for audit history. Do not treat tasks or findings in this file as open work
+> without verifying against the current code. Start with `AGENTS.md` and
+> `bookstore/docs/CONVENTIONS.md`.
+
 # Agent 4 handoff — Phase 3 automation, reporting, mobile, operations
 
 ## Changed files (all uncommitted, per shared rules)

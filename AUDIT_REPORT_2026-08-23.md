@@ -1,3 +1,8 @@
+> **Historical snapshot — not current operational guidance.**
+> Preserved for audit history. Do not treat tasks or findings in this file as open work
+> without verifying against the current code. Start with `AGENTS.md` and
+> `bookstore/docs/CONVENTIONS.md`.
+
 # Production Readiness Audit — Book_store
 
 > **Cập nhật sau hardening 2026-08-23:** phần Executive Summary và roadmap gốc bên dưới là ảnh chụp trước remediation. Checkout hiện tại đạt **82/100 — launchable with caveats**. Các blocker C-01/C-02/C-03/C-04/C-05/C-06/C-07/C-08 và H-01/H-02/H-03/H-05/H-07/H-08/H-09/H-10 đã được sửa hoặc feature chưa có worker đã fail-closed. Bằng chứng mới: lint 0 warning, typecheck/build pass, P0/storefront/hardening pass, 14 migration dựng thành công trên database trống. Điều kiện vận hành còn lại nằm ở `bookstore/RUNBOOK.md`: cấu hình secret production, chạy mã hóa integration secrets, gắn log/metric vào nền tảng cảnh báo và thực hiện restore drill thật. H-04 chỉ hoàn tất sau khi operator chạy lệnh rotation bằng production key.

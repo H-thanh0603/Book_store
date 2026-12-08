@@ -1,3 +1,8 @@
+> **Historical snapshot — not current operational guidance.**
+> Preserved for audit history. Do not treat tasks or findings in this file as open work
+> without verifying against the current code. Start with `AGENTS.md` and
+> `bookstore/docs/CONVENTIONS.md`.
+
 # Báo cáo rà soát kiến trúc hệ thống — Backend, Database, Bảo mật, Hiệu năng
 
 > Phạm vi: toàn bộ `bookstore/` — 40 API routes, 17 lib modules, Prisma schema (50 models, 14 migrations), frontend (26 pages, 4 components), seed/scripts, CI, tài liệu vận hành.
