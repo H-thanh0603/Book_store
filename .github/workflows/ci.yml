@@ -135,6 +135,11 @@ jobs:
       - run: npm run test:webhooks
       - run: npm run test:tenant
       - run: npm run test:customer
+      # Browser/accessibility gate: Playwright boots its own dev server on the
+      # fixed high port from playwright.config.ts and provisions a throwaway user.
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - run: npx playwright test
 
   deploy:
     name: Deploy
