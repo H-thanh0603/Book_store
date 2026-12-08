@@ -10,6 +10,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "./db";
 import { fail } from "./api";
 import { momoSignedCallbackSchema } from "./boundary-schemas";
+import { webPaymentSettlementStatus } from "./state-machines";
 
 // Gateway create-URL is env-selectable: MOMO_CREATE_URL unset → sandbox
 // default (dev-safe); production sets the live URL
@@ -178,7 +179,7 @@ export async function settleMomoResponse(searchParams: URLSearchParams): Promise
   const settled = await prisma.webPayment.updateMany({
     where: { id: payment.id, status: "PENDING" },
     data: {
-      status: !success ? "FAILED" : captured ? "PAID" : "REFUND_REQUIRED",
+      status: webPaymentSettlementStatus(success, captured),
       responseCode: signed.resultCode,
       rawParams: params,
       paidAt: success ? new Date() : null,

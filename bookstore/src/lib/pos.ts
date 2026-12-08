@@ -361,7 +361,7 @@ export async function refundSale(
     });
     if (!orig) fail(404, "NOT_FOUND", "Transaction not found");
     if (opts.storeId && orig.storeId !== opts.storeId) fail(403, "FORBIDDEN", "Transaction belongs to another store");
-    if (orig.status !== "COMPLETED") fail(409, "INVALID_STATUS_TRANSITION", `Cannot refund ${orig.status} transaction`);
+    assertPosTransactionTransition("refund", orig.status);
     const shift = await tx.posShift.findUnique({ where: { id: shiftId }, include: { terminal: true } });
     if (!shift || shift.status !== "OPEN") fail(400, "VALIDATION", "Refund shift not open");
     if (shift.terminal.storeId !== orig.storeId) fail(403, "FORBIDDEN", "Refund shift belongs to another store");
@@ -431,7 +431,7 @@ export async function refundSale(
     // claim — concurrent doubles serialize here.
     if (isWhole) {
       const claimed = await tx.posTransaction.updateMany({
-        where: { id: orig.id, status: "COMPLETED" }, data: { status: "RETURNED" },
+        where: { id: orig.id, status: POS_TRANSACTION_TRANSITIONS.refund.from[0] }, data: { status: POS_TRANSACTION_TRANSITIONS.refund.to },
       });
       if (claimed.count !== 1) fail(409, "INVALID_STATUS_TRANSITION", "Transaction was already refunded");
     } else {
@@ -549,8 +549,8 @@ export async function closeShift(shiftId: string, closingCash: bigint, userId?: 
     // (see completeSale/refundSale), so anything committing after this claim
     // aborts, and everything snapshotted below is final.
     const claimed = await tx.posShift.updateMany({
-      where: { id: shiftId, status: "OPEN" },
-      data: { status: "CLOSED", closedAt: new Date() },
+      where: { id: shiftId, status: POS_SHIFT_TRANSITIONS.close.from[0] },
+      data: { status: POS_SHIFT_TRANSITIONS.close.to, closedAt: new Date() },
     });
     if (claimed.count !== 1) fail(400, "VALIDATION", "Shift not open");
     const shift = await tx.posShift.findUnique({
@@ -587,3 +587,4 @@ export async function closeShift(shiftId: string, closingCash: bigint, userId?: 
     return closed;
   }, TX_OPTIONS));
 }
+import { POS_SHIFT_TRANSITIONS, POS_TRANSACTION_TRANSITIONS, assertPosTransactionTransition } from "./state-machines";

@@ -11,6 +11,7 @@ import { prisma } from "./db";
 import { fail } from "./api";
 import type { Prisma } from "../generated/prisma/client";
 import { zalopaySignedDataSchema } from "./boundary-schemas";
+import { webPaymentSettlementStatus } from "./state-machines";
 
 // Gateway create-URL is env-selectable: ZALOPAY_CREATE_URL unset →
 // sandbox default (dev-safe); production sets the live URL
@@ -176,7 +177,7 @@ export async function settleZaloPayResponse(
   const settled = await prisma.webPayment.updateMany({
     where: { id: payment.id, status: "PENDING" },
     data: {
-      status: !success ? "FAILED" : captured ? "PAID" : "REFUND_REQUIRED",
+      status: webPaymentSettlementStatus(success, captured),
       responseCode: String(signed.status),
       rawParams: dataObj as Prisma.InputJsonValue,
       paidAt: success ? new Date() : null,

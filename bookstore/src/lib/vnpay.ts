@@ -6,6 +6,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "./db";
 import { fail } from "./api";
 import { vnpaySignedCallbackSchema } from "./boundary-schemas";
+import { webPaymentSettlementStatus } from "./state-machines";
 
 // Gateway host is env-selectable: VNP_PAY_HOST unset → sandbox default
 // (dev-safe: never touches real money by accident); production sets the
@@ -145,7 +146,7 @@ export async function settleVnpayResponse(searchParams: URLSearchParams): Promis
   const settled = await prisma.webPayment.updateMany({
     where: { id: payment.id, status: "PENDING" },
     data: {
-      status: !success ? "FAILED" : captured ? "PAID" : "REFUND_REQUIRED",
+      status: webPaymentSettlementStatus(success, captured),
       responseCode: params.vnp_ResponseCode ?? null,
       bankCode: params.vnp_BankCode ?? null,
       rawParams,

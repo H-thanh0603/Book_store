@@ -5,6 +5,7 @@ import { requireOrgId } from "@/lib/org-scope";
 import { apiError, fail, nextBusinessNumber, ok } from "@/lib/api";
 import { applyMovement } from "@/lib/inventory";
 import { MovementType } from "@/generated/prisma/client";
+import { assertReturnTransition, RETURN_TRANSITIONS } from "@/lib/state-machines";
 
 // POST /api/returns { action: "create"|"receive"|"refund", ... }
 export async function POST(req: NextRequest) {
@@ -88,12 +89,11 @@ export async function POST(req: NextRequest) {
         const retOrgId = current.location.store?.orgId ?? current.customer?.orgId ?? null;
         if (retOrgId !== orgId) fail(403, "FORBIDDEN", "Return belongs to another organization");
         assertStoreAccess(auth, current.location.storeId, "inventory.adjust");
-        // Only a RECEIVED return can be refunded, and only once.
-        if (current.status !== "RECEIVED")
-          fail(409, "INVALID_STATUS_TRANSITION", `Cannot refund a return in status ${current.status}`);
+        assertReturnTransition("refund", current.status);
         const method = typeof body.method === "string" ? body.method : "CASH";
+        const transition = RETURN_TRANSITIONS.refund;
         const claimed = await tx.return.updateMany({
-          where: { id: current.id, status: "RECEIVED" }, data: { status: "REFUNDED" },
+          where: { id: current.id, status: transition.from[0] }, data: { status: transition.to },
         });
         if (claimed.count !== 1) fail(409, "INVALID_STATUS_TRANSITION", "Return was already refunded");
         const updated = await tx.return.update({
@@ -167,10 +167,11 @@ export async function POST(req: NextRequest) {
       if (retOrgId !== orgId) fail(403, "FORBIDDEN", "Return belongs to another organization");
       await requirePermission("inventory.adjust", current.location.storeId);
       assertStoreAccess(auth, current.location.storeId, "inventory.adjust");
-      if (current.status !== "REQUESTED") fail(409, "INVALID_STATUS_TRANSITION", "Return was already processed");
+      assertReturnTransition("receive", current.status);
+      const transition = RETURN_TRANSITIONS.receive;
       const claimed = await tx.return.updateMany({
-        where: { id: current.id, status: "REQUESTED" },
-        data: { status: "RECEIVED", receivedBy: auth.userId },
+        where: { id: current.id, status: transition.from[0] },
+        data: { status: transition.to, receivedBy: auth.userId },
       });
       if (claimed.count !== 1) fail(409, "INVALID_STATUS_TRANSITION", "Return was already processed");
       for (const item of current.items) {
