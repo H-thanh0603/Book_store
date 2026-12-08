@@ -74,4 +74,21 @@ describe("settleZaloPayResponse", () => {
     expect(b.return_code).toBe(1);
     expect(enqueue).toHaveBeenCalledTimes(1);
   });
+
+  it("rejects signed malformed data instead of throwing", async () => {
+    const { settleZaloPayResponse } = await import("./zalopay");
+    const inner = { app_trans_id: "20260829_o1", status: "1", amount: "abc" };
+    const data = JSON.stringify(inner);
+    const result = await settleZaloPayResponse(data, { data: { data }, mac: sign(data, "key2") });
+    expect(result).toMatchObject({ return_code: 2, return_message: "Invalid callback parameters" });
+  });
+
+  it("accepts the real envelope shape where data itself is the signed JSON string", async () => {
+    payments.push({ id: "p2", orderId: "o2", txnRef: "o2", amount: 200n, status: "PENDING" });
+    orders.push({ id: "o2", status: "CONFIRMED" });
+    const { settleZaloPayResponse } = await import("./zalopay");
+    const data = JSON.stringify({ app_trans_id: "20260829_o2", status: "1", amount: "200" });
+    const result = await settleZaloPayResponse(data, { data, mac: sign(data, "key2") });
+    expect(result).toMatchObject({ return_code: 1, settled: "PAID", orderId: "o2" });
+  });
 });

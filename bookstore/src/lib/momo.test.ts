@@ -97,4 +97,21 @@ describe("settleMomoResponse", () => {
     expect(b.ok).toBe(true);
     expect(enqueue).toHaveBeenCalledTimes(1);
   });
+
+  it("rejects a signed but malformed amount instead of throwing", async () => {
+    const { settleMomoResponse, canonical, momoHmac } = await import("./momo");
+    payments.push({ id: "p1", orderId: "o1", txnRef: "o1", amount: 100n, status: "PENDING" });
+    const body = {
+      accessKey: "AK", amount: "abc", extraData: "",
+      orderId: "o1", orderInfo: "x", partnerCode: "MOMO",
+      requestId: "r1", requestType: "captureWallet",
+    };
+    const sig = momoHmac("SK", canonical({
+      ...body,
+      ipnUrl: "https://app.test/momo/ipn",
+      redirectUrl: "https://app.test/momo/return",
+    }));
+    const result = await settleMomoResponse(new URLSearchParams({ ...body, signature: sig, resultCode: "0" }));
+    expect(result).toMatchObject({ ok: false, rspCode: "01", message: "Invalid callback parameters" });
+  });
 });

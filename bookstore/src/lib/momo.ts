@@ -9,6 +9,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "./db";
 import { fail } from "./api";
+import { momoSignedCallbackSchema } from "./boundary-schemas";
 
 // Gateway create-URL is env-selectable: MOMO_CREATE_URL unset → sandbox
 // default (dev-safe); production sets the live URL
@@ -146,14 +147,19 @@ export async function settleMomoResponse(searchParams: URLSearchParams): Promise
   if (!provided || a.length !== b.length || !timingSafeEqual(a, b))
     return { ok: false, rspCode: "97", message: "Invalid signature" };
 
-  const payment = await prisma.webPayment.findUnique({ where: { txnRef: params.orderId ?? "" } });
+  const parsedParams = momoSignedCallbackSchema.safeParse(params);
+  if (!parsedParams.success)
+    return { ok: false, rspCode: "01", message: "Invalid callback parameters" };
+  const signed = parsedParams.data;
+
+  const payment = await prisma.webPayment.findUnique({ where: { txnRef: signed.orderId } });
   if (!payment) return { ok: false, rspCode: "01", message: "Unknown transaction" };
-  if (BigInt(params.amount ?? "0") !== payment.amount)
+  if (BigInt(signed.amount) !== payment.amount)
     return { ok: false, rspCode: "04", message: "Amount mismatch" };
   if (payment.status !== "PENDING")
     return { ok: true, rspCode: "00", message: "Confirm Success", orderId: payment.orderId ?? undefined, settled: "ALREADY_SETTLED" };
 
-  const success = Number(params.resultCode ?? "1") === 0;
+  const success = Number(signed.resultCode) === 0;
   const orderId = payment.orderId ?? undefined;
   // Real transition CONFIRMED → PAID (see settleVnpayResponse): expiry and
   // manual cancel claim CONFIRMED rows, so a captured payment is safe. A lost
@@ -173,7 +179,7 @@ export async function settleMomoResponse(searchParams: URLSearchParams): Promise
     where: { id: payment.id, status: "PENDING" },
     data: {
       status: !success ? "FAILED" : captured ? "PAID" : "REFUND_REQUIRED",
-      responseCode: params.resultCode ?? null,
+      responseCode: signed.resultCode,
       rawParams: params,
       paidAt: success ? new Date() : null,
     },

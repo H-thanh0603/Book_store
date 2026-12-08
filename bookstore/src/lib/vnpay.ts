@@ -5,6 +5,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "./db";
 import { fail } from "./api";
+import { vnpaySignedCallbackSchema } from "./boundary-schemas";
 
 // Gateway host is env-selectable: VNP_PAY_HOST unset → sandbox default
 // (dev-safe: never touches real money by accident); production sets the
@@ -102,17 +103,22 @@ export async function settleVnpayResponse(searchParams: URLSearchParams): Promis
   if (!secureHash || a.length !== b.length || !timingSafeEqual(a, b))
     return { ok: false, rspCode: "97", message: "Invalid signature" };
 
-  const payment = await prisma.webPayment.findUnique({ where: { txnRef: params.vnp_TxnRef ?? "" } });
+  const parsedParams = vnpaySignedCallbackSchema.safeParse(params);
+  if (!parsedParams.success)
+    return { ok: false, rspCode: "01", message: "Invalid callback parameters" };
+  const signed = parsedParams.data;
+
+  const payment = await prisma.webPayment.findUnique({ where: { txnRef: signed.vnp_TxnRef } });
   if (!payment) return { ok: false, rspCode: "01", message: "Unknown transaction" };
   // Amount check: vnp_Amount is đồng×100.
-  if (BigInt(params.vnp_Amount ?? "0") / 100n !== payment.amount)
+  if (BigInt(signed.vnp_Amount) / 100n !== payment.amount)
     return { ok: false, rspCode: "04", message: "Amount mismatch" };
 
   // Duplicate callback (IPN + return both land): already-settled → confirm only.
   if (payment.status !== "PENDING")
     return { ok: true, rspCode: "00", message: "Confirm Success", orderId: payment.orderId ?? undefined, settled: "ALREADY_SETTLED" };
 
-  const success = params.vnp_ResponseCode === "00" && params.vnp_TransactionStatus === "00";
+  const success = signed.vnp_ResponseCode === "00" && signed.vnp_TransactionStatus === "00";
   const rawParams: Record<string, string> = params;
   const orderId = payment.orderId ?? undefined;
 

@@ -45,3 +45,44 @@ export const conciergeRequestSchema = z.object({
   }).optional(),
   chatId: z.string().max(64).optional(),
 });
+
+// Payment/carrier callback schemas. These validate shape and bounded types;
+// they never replace gateway signature verification and are applied only after
+// the exact signed payload has been verified.
+export const vnpaySignedCallbackSchema = z.object({
+  vnp_TxnRef: z.string().min(1).max(128),
+  vnp_Amount: z.string().regex(/^\d{1,18}$/),
+  vnp_ResponseCode: z.string().regex(/^\d{2}$/),
+  vnp_TransactionStatus: z.string().regex(/^\d{2}$/),
+  vnp_OrderInfo: z.string().max(255).optional(),
+}).loose();
+
+export const momoSignedCallbackSchema = z.object({
+  amount: z.string().regex(/^\d{1,15}$/),
+  orderId: z.string().min(1).max(128),
+  partnerCode: z.string().min(1).max(64),
+  requestId: z.string().min(1).max(128),
+  requestType: z.string().min(1).max(64),
+  resultCode: z.string().regex(/^-?\d{1,4}$/),
+  orderInfo: z.string().max(255).optional(),
+  extraData: z.string().max(1024).optional(),
+}).loose();
+
+
+export const zalopayIpnEnvelopeSchema = z.object({
+  data: z.union([z.string().max(10_000), z.record(z.string(), z.unknown())]),
+  mac: z.string().min(1).max(128),
+}).loose();
+
+export const zalopaySignedDataSchema = z.object({
+  app_trans_id: z.string().min(1).max(160),
+  amount: z.union([z.string().regex(/^\d{1,15}$/), z.number().int().nonnegative()]),
+  status: z.union([z.string().regex(/^\d{1,2}$/), z.number().int()]),
+}).loose();
+
+export const carrierWebhookSchema = z.object({
+  secret: z.string().max(256).optional(),
+  provider: z.string().min(1).max(32),
+  trackingNumber: z.string().min(1).max(128),
+  status: z.union([z.string().max(64), z.number().int()]).optional(),
+}).loose();

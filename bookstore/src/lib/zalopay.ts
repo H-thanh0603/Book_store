@@ -9,6 +9,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "./db";
 import { fail } from "./api";
+import type { Prisma } from "../generated/prisma/client";
+import { zalopaySignedDataSchema } from "./boundary-schemas";
 
 // Gateway create-URL is env-selectable: ZALOPAY_CREATE_URL unset →
 // sandbox default (dev-safe); production sets the live URL
@@ -105,40 +107,57 @@ export type ZaloSettleResult = {
   return_code: number;
   return_message: string;
   settled?: "PAID" | "FAILED" | "REFUND_REQUIRED" | "ALREADY_SETTLED";
+  orderId?: string;
 };
 
 export async function settleZaloPayResponse(
   rawBody: string,
-  parsed: { data?: Record<string, unknown>; mac?: string },
+  parsed: { data?: unknown; mac?: string },
 ): Promise<ZaloSettleResult> {
   if (!process.env.ZALOPAY_KEY2) {
     return { return_code: -1, return_message: "ZaloPay not configured" };
   }
-  const data = parsed.data ?? {};
+  const data = parsed.data;
   const provided = parsed.mac ?? "";
-  const dataString = typeof (data as { data?: string }).data === "string"
-    ? (data as { data: string }).data
-    : JSON.stringify(data);
+  // Real ZaloPay IPNs carry `data` as a JSON string and MAC exactly that
+  // string. Some sandbox/test harnesses nest it one level deeper or send an
+  // object; accept those shapes without ever re-serializing the real shape.
+  const dataString = typeof data === "string"
+    ? data
+    : typeof (data as { data?: unknown } | undefined)?.data === "string"
+      ? (data as { data: string }).data
+      : JSON.stringify(data ?? {});
   const expected = hmac(process.env.ZALOPAY_KEY2, dataString);
   const a = Buffer.from(expected), b = Buffer.from(provided);
   if (!provided || a.length !== b.length || !timingSafeEqual(a, b))
     return { return_code: -1, return_message: "Invalid signature" };
 
-  const dataObj = typeof (data as { data?: string }).data === "string"
-    ? JSON.parse((data as { data: string }).data) as Record<string, string>
-    : (data as Record<string, string>);
-  const appTransId = dataObj.app_trans_id ?? "";
+  let dataObj: unknown;
+  try {
+    dataObj = typeof data === "string"
+      ? JSON.parse(data)
+      : typeof (data as { data?: unknown } | undefined)?.data === "string"
+        ? JSON.parse((data as { data: string }).data)
+        : data;
+  } catch {
+    return { return_code: 2, return_message: "Invalid callback parameters" };
+  }
+  const parsedData = zalopaySignedDataSchema.safeParse(dataObj);
+  if (!parsedData.success)
+    return { return_code: 2, return_message: "Invalid callback parameters" };
+  const signed = parsedData.data;
+  const appTransId = signed.app_trans_id;
   const orderId = appTransId.includes("_") ? appTransId.split("_").slice(1).join("_") : appTransId;
   const payment = await prisma.webPayment.findUnique({ where: { txnRef: orderId } });
   if (!payment) return { return_code: 2, return_message: "Unknown transaction" };
   // Amount check — same invariant as VNPay (vnpay.ts) and MoMo (momo.ts):
   // settle only the signed amount, never a gateway-side anomaly.
-  if (BigInt(dataObj.amount ?? "0") !== payment.amount)
+  if (BigInt(signed.amount) !== payment.amount)
     return { return_code: 2, return_message: "Amount mismatch" };
   if (payment.status !== "PENDING")
     return { return_code: 1, return_message: "Confirm Success", settled: "ALREADY_SETTLED" };
 
-  const success = Number(dataObj.status ?? 1) === 1;
+  const success = Number(signed.status) === 1;
   const resultOrderId = payment.orderId ?? undefined;
   // Real transition CONFIRMED → PAID (see settleVnpayResponse): a captured
   // payment is invisible to expiry/manual-cancel claims. A lost claim means
@@ -158,8 +177,8 @@ export async function settleZaloPayResponse(
     where: { id: payment.id, status: "PENDING" },
     data: {
       status: !success ? "FAILED" : captured ? "PAID" : "REFUND_REQUIRED",
-      responseCode: String(dataObj.status ?? ""),
-      rawParams: dataObj,
+      responseCode: String(signed.status),
+      rawParams: dataObj as Prisma.InputJsonValue,
       paidAt: success ? new Date() : null,
     },
   });
@@ -176,6 +195,6 @@ export async function settleZaloPayResponse(
   }
   void rawBody; // reserved for a future mac-over-raw-body mode
   return success
-    ? { return_code: 1, return_message: "Confirm Success", settled: captured ? "PAID" : "REFUND_REQUIRED" }
-    : { return_code: 2, return_message: `ZaloPay failed: ${dataObj.status ?? "?"}`, settled: "FAILED" as const };
+    ? { return_code: 1, return_message: "Confirm Success", settled: captured ? "PAID" : "REFUND_REQUIRED", orderId: resultOrderId }
+    : { return_code: 2, return_message: `ZaloPay failed: ${signed.status}`, settled: "FAILED" as const, orderId: resultOrderId };
 }

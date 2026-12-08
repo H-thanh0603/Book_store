@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { parseJsonBody } from "@/lib/validation";
+import { carrierWebhookSchema } from "@/lib/boundary-schemas";
 import { normalizeCarrierStatus, CARRIERS } from "@/lib/carriers";
 import { clientIp, enforceRateLimit } from "@/lib/rate-limit";
 
@@ -28,12 +30,7 @@ export async function POST(req: NextRequest) {
     const secret = process.env.CARRIER_WEBHOOK_SECRET;
     if (!secret)
       throw Object.assign(new Error("Carrier webhooks are not configured"), { status: 503, code: "UNAVAILABLE" });
-    const body = (await req.json().catch(() => ({}))) as {
-      secret?: string;
-      provider?: string;
-      trackingNumber?: string;
-      status?: string | number;
-    };
+    const body = await parseJsonBody(req, carrierWebhookSchema);
     const provided = req.headers.get("x-carrier-secret") ?? body.secret ?? "";
     const a = createHash("sha256").update(secret).digest();
     const b = createHash("sha256").update(String(provided)).digest();

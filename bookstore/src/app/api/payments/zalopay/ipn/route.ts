@@ -3,6 +3,8 @@ import { clientIp, enforceRateLimit } from "@/lib/rate-limit";
 import { settleZaloPayResponse } from "@/lib/zalopay";
 import { emit } from "@/lib/webhook-bus";
 import { prisma } from "@/lib/db";
+import { parseJsonText } from "@/lib/validation";
+import { zalopayIpnEnvelopeSchema } from "@/lib/boundary-schemas";
 
 /**
  * ZaloPay IPN (JSON POST). Answers {return_code, return_message} and fans out
@@ -12,17 +14,14 @@ export async function POST(req: NextRequest) {
   try {
     await enforceRateLimit("zalopay-ipn", clientIp(req.headers), 60, 60_000);
     const rawBody = await req.text();
-    let parsed: { data?: Record<string, unknown>; mac?: string };
+    let parsed;
     try {
-      parsed = JSON.parse(rawBody || "{}") as { data?: Record<string, unknown>; mac?: string };
+      parsed = parseJsonText(rawBody || "{}", zalopayIpnEnvelopeSchema);
     } catch {
       return NextResponse.json({ return_code: -1, return_message: "Invalid JSON" }, { status: 400 });
     }
     const result = await settleZaloPayResponse(rawBody, parsed);
-    const dataObj = (parsed.data ?? {}) as Record<string, string>;
-    const txnRef = (dataObj.app_trans_id ?? "").includes("_")
-      ? (dataObj.app_trans_id ?? "").split("_").slice(1).join("_")
-      : (dataObj.app_trans_id ?? "");
+    const txnRef = result.orderId ?? "";
     const completed = result.settled === "PAID";
 
     // settleZaloPayResponse only sets `settled` after MAC + amount verify.
