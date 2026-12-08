@@ -21,8 +21,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          # Matches bookstore/.nvmrc and the engines range in package.json.
-          node-version: 26
+          # Matches the engines range in package.json through one shared source of truth.
+          node-version-file: bookstore/.nvmrc
           cache: npm
           cache-dependency-path: bookstore/package-lock.json
       - run: npm ci
@@ -84,7 +84,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: bookstore/.nvmrc
           cache: npm
           cache-dependency-path: bookstore/package-lock.json
       - run: npm ci
