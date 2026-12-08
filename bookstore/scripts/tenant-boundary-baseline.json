@@ -611,11 +611,6 @@
       "file": "src/lib/storefront.ts",
       "message": "Store.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
     },
-    "b8394b8634a7e004d758": {
-      "kind": "prisma-direct-org",
-      "file": "src/app/api/concierge/route.ts",
-      "message": "ProductVariant.findFirst must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
-    },
     "ba3d26a3f49b8993f047": {
       "kind": "prisma-direct-org",
       "file": "src/lib/recommendations.ts",
@@ -755,11 +750,6 @@
       "kind": "prisma-direct-org",
       "file": "src/app/api/customers/route.ts",
       "message": "Customer.findUnique must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
-    },
-    "e967267da2ff90e41497": {
-      "kind": "prisma-direct-org",
-      "file": "src/app/api/concierge/route.ts",
-      "message": "ProductVariant.findMany must carry org evidence in its where (use withOrg/requireOrgId, an org composite key, or add a reviewed tenant-ok exception)"
     },
     "e9692b4c2577d02337e3": {
       "kind": "prisma-direct-org",

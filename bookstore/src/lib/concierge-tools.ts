@@ -364,7 +364,7 @@ const registry: Record<string, RegisteredTool> = {
     const subject = ctx.subject!;
     await enforceRateLimit("concierge-write", `cust:${subject.customerId}`, 30, 60_000);
     const variant = await prismaRead.productVariant.findFirst({
-      where: { id: args.variantId, active: true },
+      where: { id: args.variantId, active: true, product: { orgId: subject.orgId } },
       select: { id: true, product: { select: { name: true, orgId: true } } },
     });
     if (!variant) return { result: { ok: false, reason: "variantId không hợp lệ" }, ok: false };
@@ -417,9 +417,9 @@ const registry: Record<string, RegisteredTool> = {
         })();
     return { result: plan, ok: plan.ok, comboPlan: plan };
   }),
-  compare_products: tool(compareArgsSchema, async (args) => {
+  compare_products: tool(compareArgsSchema, async (args, ctx) => {
     const rows = await prismaRead.productVariant.findMany({
-      where: { id: { in: args.variantIds }, active: true },
+      where: { id: { in: args.variantIds }, active: true, product: { orgId: ctx.orgId ?? "__no_org__" } },
       select: {
         id: true, sku: true, name: true,
         product: { select: { id: true, name: true, description: true } },
@@ -457,7 +457,7 @@ const registry: Record<string, RegisteredTool> = {
         code: { not: null },
         startAt: { lte: now },
         OR: [{ endAt: null }, { endAt: { gt: now } }],
-        ...(ctx.orgId ? { orgId: ctx.orgId } : {}),
+        orgId: ctx.orgId ?? "__no_org__",
       },
       select: {
         code: true, name: true, type: true, value: true,
