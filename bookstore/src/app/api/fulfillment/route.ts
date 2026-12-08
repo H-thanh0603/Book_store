@@ -4,7 +4,8 @@ import { requirePermission, assertStoreAccess, audit } from "@/lib/auth";
 import { requireOrgId } from "@/lib/org-scope";
 import { apiError, fail, ok } from "@/lib/api";
 import { applyMovement } from "@/lib/inventory";
-import { MovementType, type OrderStatus } from "@/generated/prisma/client";
+import { MovementType } from "@/generated/prisma/client";
+import { assertOrderFulfillmentTransition } from "@/lib/state-machines";
 
 // POST /api/fulfillment — ship, collect, deliver, or cancel a reserved online order.
 export async function POST(req: NextRequest) {
@@ -69,9 +70,7 @@ export async function POST(req: NextRequest) {
         if ((current.store?.orgId ?? current.customer.orgId) !== orgId)
           fail(403, "FORBIDDEN", "Order belongs to another organization");
         assertStoreAccess(auth, current.storeId, "inventory.adjust");
-        // Delivery is only valid from SHIPPED (or pickup READY flow).
-        if (!["SHIPPED", "READY"].includes(current.status))
-          fail(409, "INVALID_STATUS_TRANSITION", `Cannot deliver ${current.status} order`);
+        assertOrderFulfillmentTransition("deliver", current.status);
         const claimed = await tx.order.updateMany({
           where: { id: current.id, status: current.status }, data: { status: "DELIVERED" },
         });
@@ -102,8 +101,7 @@ export async function POST(req: NextRequest) {
       if (body.action === "cancel") {
         // PAID money must go through the Returns/refund flow — cancelling
         // would release stock the customer already paid for.
-        if (["PAID", "SHIPPED", "DELIVERED", "CANCELLED"].includes(order.status))
-          fail(409, "INVALID_STATUS_TRANSITION", `Cannot cancel ${order.status} order`);
+        assertOrderFulfillmentTransition("cancel", order.status);
         const claimed = await tx.order.updateMany({
           where: { id: order.id, status: order.status }, data: { status: "CANCELLED" },
         });
@@ -134,15 +132,9 @@ export async function POST(req: NextRequest) {
         // F1 picking queue: ALLOCATED → PICKING → PACKED → READY walk the
         // order down the shelf before ship/collect. Each step is a guarded
         // claim on the exact previous status — no migration, statuses exist.
-        const steps: Record<string, { from: OrderStatus[]; to: OrderStatus; label: string }> = {
-          start_pick: { from: ["PAID", "CONFIRMED", "ALLOCATED"], to: "PICKING", label: "order.start_pick" },
-          pack: { from: ["PICKING"], to: "PACKED", label: "order.pack" },
-          ready: { from: ["PACKED"], to: "READY", label: "order.ready" },
-        };
-        const step = steps[body.action];
-        if (!step) fail(400, "VALIDATION", "Unknown action");
-        if (!step.from.includes(order.status))
-          fail(409, "INVALID_STATUS_TRANSITION", `Cannot ${body.action} ${order.status} order`);
+        if (body.action !== "start_pick" && body.action !== "pack" && body.action !== "ready")
+          fail(400, "VALIDATION", "Unknown action");
+        const step = assertOrderFulfillmentTransition(body.action, order.status);
         const claimed = await tx.order.updateMany({
           where: { id: order.id, status: order.status }, data: { status: step.to },
         });
@@ -151,14 +143,13 @@ export async function POST(req: NextRequest) {
           where: { id: order.id },
           data: { statusHistory: { create: { fromStatus: order.status, toStatus: step.to, userId: auth.userId } } },
         });
-        await audit(auth.userId, step.label, "Order", order.id, { number: order.number }, tx);
+        await audit(auth.userId, step.auditEvent, "Order", order.id, { number: order.number }, tx);
         return { number: order.number, status: step.to };
       }
       if ((isPickup && order.type !== "pickup") || (!isPickup && order.type === "pickup"))
         fail(409, "INVALID_STATUS_TRANSITION", "Fulfillment action does not match order type");
-      if (!["PAID", "CONFIRMED", "ALLOCATED", "PICKING", "PACKED", "READY"].includes(order.status))
-        fail(409, "INVALID_STATUS_TRANSITION", `Cannot fulfill ${order.status} order`);
-      const nextStatus = isPickup ? "DELIVERED" : "SHIPPED";
+      const transition = assertOrderFulfillmentTransition(isPickup ? "collect" : "ship", order.status);
+      const nextStatus = transition.to;
       const claimed = await tx.order.updateMany({
         where: { id: order.id, status: order.status }, data: { status: nextStatus },
       });
