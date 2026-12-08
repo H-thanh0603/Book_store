@@ -42,11 +42,20 @@ export function fenceUntrusted(input: unknown): string {
   return `<${FENCE_LABEL}>\n${text}\n</${FENCE_LABEL}>`;
 }
 
-/** Fence every string field of a tool-result object (numbers pass through). */
+/** Fence every string field of a tool-result object (numbers pass through).
+ *  Identifier keys stay machine-usable when they match the expected safe ID
+ *  alphabet; wrapping them would make tool chaining copy fence markup into
+ *  variantId arguments. Unexpected identifier text is still fenced. */
 export function fenceToolResult<T extends Record<string, unknown>>(obj: T): T {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) {
-    out[k] = typeof v === "string" ? fenceUntrusted(v) : v;
+    if (typeof v !== "string") {
+      out[k] = v;
+    } else if ((k === "id" || k.endsWith("Id")) && /^[A-Za-z0-9_-]{1,128}$/.test(v)) {
+      out[k] = v;
+    } else {
+      out[k] = fenceUntrusted(v);
+    }
   }
   return out as T;
 }

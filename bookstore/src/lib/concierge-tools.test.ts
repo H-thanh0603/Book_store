@@ -91,7 +91,7 @@ describe("concierge tool registry", () => {
     expect(out.ok).toBe(true);
     expect(out.catalog).toHaveLength(1);
     expect(out.catalog?.[0]).toMatchObject({ price: 100000, inStock: true });
-    expect(out.catalog?.[0].id).toContain("var-1"); // string fields stay fenced for prompt-injection resistance
+    expect(out.catalog?.[0].id).toBe("var-1"); // safe IDs stay machine-usable for tool chaining
   });
 
   it("requires a host-resolved customer subject for memory writes", async () => {
