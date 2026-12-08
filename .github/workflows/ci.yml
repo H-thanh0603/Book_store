@@ -33,7 +33,7 @@ jobs:
       # new unused exports/files/deps fail CI until the count is lowered.
       - run: npm run knip
       - run: npx tsc --noEmit
-      - run: npm run test:unit
+      # test:coverage runs every src/**/*.test file; test:unit remains the local fast loop.
       - run: npm run test:coverage
       # Supply-chain gate (audit HIGH): fail the build on known high/critical
       # CVEs in the dependency tree. Moderate findings stay visible via the
