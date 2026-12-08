@@ -52,10 +52,10 @@ improvising; when a task type recurs a third time, write the next recipe.
   need the live dev server run via their own npm scripts (`test:p0`, `test:storefront`,
   `test:hardening`, `test:reset`) with the app up.
 - E2E (`npx playwright test`) covers the critical revenue flows: storefront catalog,
-  staff auth. Playwright boots the dev server itself on :3000 (with APP_ORIGIN
-  overridden to match) and provisions a throwaway staff account through
-  `e2e/global-setup.ts` — never log in as seeded accounts in specs; seed passwords
-  are create-only and vary per environment.
+  staff auth. Playwright boots the dev server itself on the fixed high port
+  `PLAYWRIGHT_PORT` or 34673 by default (with APP_ORIGIN overridden to match) and
+  provisions a throwaway staff account through `e2e/global-setup.ts` — never log in
+  as seeded accounts in specs; seed passwords are create-only and vary per environment.
 - Run `npm run test:unit` for the fast loop, `npm run lint` before committing.
 
 ## Database migrations (Prisma)
