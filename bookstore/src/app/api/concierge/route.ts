@@ -27,6 +27,8 @@ import { checkoutGated, intentRouterModel, routeIntent, type IntentRoute } from 
 import { enforceRateLimit, clientIp } from "@/lib/rate-limit";
 import { agentRateLimit, finishAgentCall, type ResolvedAgentKey } from "@/lib/agent-auth";
 import { apiError } from "@/lib/api";
+import { parseJsonBody } from "@/lib/validation";
+import { conciergeRequestSchema } from "@/lib/boundary-schemas";
 import { observeRequest } from "@/lib/metrics";
 
 // Global daily spend cap — per-IP limits can't stop a distributed botnet
@@ -373,12 +375,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = (await req.json().catch(() => null)) as {
-      messages?: { role: "user" | "assistant"; content: string }[];
-      customer?: { phone?: string; customerId?: string; storeId?: string };
-      chatId?: string;
-    } | null;
-    const clientMsgs = body?.messages?.filter((m) => typeof m.content === "string" && m.content.trim()) ?? [];
+    const body = await parseJsonBody(req, conciergeRequestSchema);
+    const clientMsgs = body.messages.filter((m) => m.content.trim());
     if (clientMsgs.length === 0) {
       finish(400);
       await finishAgentCall(req, "ask_concierge", agentKey, startedAt);

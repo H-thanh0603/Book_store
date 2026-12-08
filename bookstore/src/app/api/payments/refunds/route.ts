@@ -11,7 +11,9 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/auth";
-import { apiError, ok, fail, reqStr } from "@/lib/api";
+import { apiError, ok, fail } from "@/lib/api";
+import { parseJsonBody } from "@/lib/validation";
+import { paymentRefundPatchSchema } from "@/lib/boundary-schemas";
 import { withOrgViaStore } from "@/lib/org-scope";
 import { audit } from "@/lib/auth";
 
@@ -72,9 +74,9 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   try {
     const auth = await requirePermission("settings.write", undefined, { allowSuspended: true });
-    const b = await req.json();
-    const id = reqStr(b.id, "id");
-    const note = b.note === undefined || b.note === null || b.note === "" ? null : reqStr(b.note, "note", 500);
+    const b = await parseJsonBody(req, paymentRefundPatchSchema);
+    const id = b.id;
+    const note = b.note?.trim() ? b.note.trim() : null;
 
     const wp = await prisma.webPayment.findUnique({
       where: { id },

@@ -1,5 +1,7 @@
 import { NextRequest } from "next/server";
 import { apiError, ok } from "@/lib/api";
+import { parseJsonBody } from "@/lib/validation";
+import { storefrontCheckoutSchema } from "@/lib/boundary-schemas";
 import { checkoutStorefrontOrder, listStorefrontProducts } from "@/lib/storefront";
 import { clientIp, enforceRateLimit } from "@/lib/rate-limit";
 import { agentRateLimit, finishAgentCall, type ResolvedAgentKey } from "@/lib/agent-auth";
@@ -59,7 +61,7 @@ export async function POST(req: NextRequest) {
     if (!loadtest) await enforceRateLimit("storefront-checkout", clientIp(req.headers), 10, 60_000);
     // System-wide concurrency cap so a flash sale doesn't saturate the DB pool
     // or double-fire the payment gateway.
-    const body = await req.json();
+    const body = await parseJsonBody(req, storefrontCheckoutSchema);
     const order = await withCheckoutSlot(async () => checkoutStorefrontOrder(body, {
       ip: clientIp(req.headers),
       baseUrl: req.nextUrl.origin,

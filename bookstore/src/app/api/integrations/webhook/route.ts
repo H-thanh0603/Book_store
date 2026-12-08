@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { apiError, fail, ok } from "@/lib/api";
+import { parseJsonText } from "@/lib/validation";
+import { integrationWebhookEnvelopeSchema } from "@/lib/boundary-schemas";
 import { createReservedOrder, type CreateOrderInput } from "@/lib/orders";
 import { claimIntegrationJob } from "@/lib/integration-jobs";
 import { openSecret } from "@/lib/secret-box";
@@ -42,14 +44,7 @@ export async function POST(req: NextRequest) {
     // let unauthenticated callers enumerate configured provider slugs or orgIds.
     if (!provider) fail(401, "VALIDATION", "Authentication failed");
 
-    let body: { eventId?: string; event?: string; data?: unknown };
-    try {
-      body = JSON.parse(raw) as { eventId?: string; event?: string; data?: unknown };
-    } catch {
-      fail(400, "VALIDATION", "Invalid JSON payload");
-    }
-    if (typeof body.eventId !== "string" || typeof body.event !== "string" || !body.data)
-      fail(400, "VALIDATION", "eventId, event and data required");
+    const body = parseJsonText(raw, integrationWebhookEnvelopeSchema);
 
     const data = body.data as CreateOrderInput;
     const externalId = body.event === "order.created"
